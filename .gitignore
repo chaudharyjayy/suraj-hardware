@@ -1,0 +1,16 @@
+# Local configuration and private data
+.env
+.env.*
+.local/
+*.pem
+*.key
+
+# Dependencies and generated output
+node_modules/
+vendor/
+dist/
+build/
+.next/
+coverage/
+*.log
+.DS_Store
