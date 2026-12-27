@@ -49,7 +49,7 @@ function login() {
       ${field('staffId', 'Staff ID', 'owner', 'autocomplete="username" required')}
       ${field('password', 'Password', '', 'type="password" autocomplete="current-password" required')}
       ${issue}<button>Sign in</button>
-      <small>Use the private password in <code>.local/staff.txt</code> on the shop computer.</small>
+      <small>Use the owner password for this preview.</small>
     </form>
     <section class="stack"><h2>First time here?</h2>${guide}</section>
   </div>`

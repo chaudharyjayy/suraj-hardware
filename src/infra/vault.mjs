@@ -37,6 +37,10 @@ export async function vault(dir){
     save(authFile,JSON.stringify({salt:salt.toString('hex'),hash:hash.toString('hex')}))
   }
   const owner=JSON.parse(readFileSync(authFile))
+  return credentials(key,owner)
+}
+export function credentials(key,owner){
+  if(key.length!==32||!/^([0-9a-f]{32})$/.test(owner.salt)||!/^([0-9a-f]{64})$/.test(owner.hash))throw Error('Check the shop credentials')
   const verify=async(name,password)=>{
     const valid=typeof password==='string'&&password.length<=256
     const result=await passwordHash(valid?password:'',Buffer.from(owner.salt,'hex'))

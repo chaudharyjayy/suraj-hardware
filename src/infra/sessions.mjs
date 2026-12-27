@@ -2,8 +2,7 @@
 import { LIMITS } from '../../config/limits.mjs'
 import { id } from '../shared/ids.mjs'
 
-export function createSessions({ ttlMs = LIMITS.session.ttlMs, now = Date.now } = {}) {
-  const sessions = new Map()
+export function createSessions({ ttlMs = LIMITS.session.ttlMs, now = Date.now, sessions = new Map() } = {}) {
 
   function prune() {
     for (const [token, device] of sessions) if (device.expires <= now()) sessions.delete(token)

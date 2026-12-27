@@ -1,6 +1,6 @@
 # Architecture
 
-Suraj Hardware is a single-process Node.js preview. It has no npm dependencies: it uses Node's built-in SQLite, crypto (Argon2 + AES-256-GCM), HTTP server and test runner. Payments and Porter are simulated, and every listener stays on loopback.
+The local Suraj Hardware app is a single-process Node.js preview. The [Netlify test adapter](NETLIFY.md) shares the same order logic and uses Supabase for persistence. It has no npm dependencies: it uses Node's built-in SQLite, crypto (Argon2 + AES-256-GCM), HTTP server and test runner. Payments and Porter are simulated, and every local listener stays on loopback.
 
 ## Folder layout
 
@@ -17,6 +17,7 @@ src/
   store/           State and use cases (one SQLite transaction per request)
     index.mjs        Composes modules and registers routes
     docs.mjs         Encrypted document table (kind + key -> sealed JSON)
+    starter.mjs      Adds the requested primer draft once without replacing owner edits
     inventory.mjs    Reserved and available stock from open checkouts
     settings.mjs     Shop details and delivery zones
     catalog.mjs      Product listing, editing, photos and stock logs

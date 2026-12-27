@@ -13,7 +13,7 @@ def page(admin):
     h=read('admin.html' if admin else 'index.html')
     h=re.sub(r'<link rel="stylesheet" href="/(.*?)">',lambda m:'<style>'+read(m[1])+'</style>',h)
     h=re.sub(r'<script type="module".*?</script>','',h)
-    h=h.replace('Private preview','Practice only').replace('Test orders only','No data saved')
+    h=h.replace('Shop preview','Practice only').replace('Test orders only','No data saved')
     h=h.replace('href="/admin"','href="#" data-go="admin"').replace('href="/"','href="#" data-go="shop"')
     h=h.replace('</head>','<style>[data-do="logout"]{display:none!important}</style></head>')
     modules=['state','ui','order-actions','order-view','product-form','image'] if admin else ['state']

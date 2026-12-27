@@ -131,7 +131,7 @@ async function review(data){
     ${changed?'<p class="bad">The shop updated an item. Check its size, pack and price before continuing.</p>':''}
     ${quote.lines.map(l=>'<div>'+l.qty+' × '+esc(l.name)+' · '+money(l.price)+' each<small>'+esc(l.specs)+'</small></div>').join('')}
     ${totals(quote.subtotalPaise,quote.deliveryPaise,quote.totalPaise,quote.method)}
-    <form id="checkout"><small>Private test only. Use fictional contact details. No real charge or trip.</small>
+    <form id="checkout"><small>Test mode. Use fictional contact details. No real charge or trip.</small>
     ${input('name','Name',contact.name)}${input('phone','Mobile',contact.phone,phone)}
     ${submit('Place test order · '+money(quote.totalPaise))}</form>
     ${btn('cart','Edit basket','link')}`)
@@ -184,7 +184,7 @@ async function messages(id){
  const item=id.startsWith('item:')?bySku(id.slice(5)):null
  const orderId=item?'':id
  const subject=item?item.name:orderId?'Order '+id:''
- show('messages','Message the shop',`<small>Private preview. The shop can read your message and reply in its dashboard. Use test details only.</small>
+ show('messages','Message the shop',`<small>Test mode. The shop can read your message and reply in its dashboard. Use test details only.</small>
  ${enquiries.filter(t=>!orderId||t.orderId===orderId).map(t=>btn('thread',esc(t.subject)+'<small>'+esc(t.messages.at(-1).text.slice(0,70))+'</small>','left',t.id)).join('')}
  <form id="message" data-order="${esc(orderId)}">${input('subject','Subject',subject)}${messageInput()}${submit('Send test message')}</form>
  ${wa(subject)}${btn('messages','All messages','link')}`)

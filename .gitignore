@@ -24,3 +24,5 @@ __pycache__/
 
 # Keep the documented environment template
 !.env.example
+
+.netlify/

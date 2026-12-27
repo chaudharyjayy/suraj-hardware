@@ -2,6 +2,8 @@
 
 This is a local test shop for paint, plumbing and electrical supplies in Pune. It starts with an empty catalogue. The source is public. Orders, messages and stock stay on the computer running the app. Payments and Porter events are simulations.
 
+See [Netlify and Supabase test hosting](docs/NETLIFY.md) for the separate hosted preview. Customer checkout is delivery only. The rider collects the parcel from the shop.
+
 ## Try both sides in a minute
 
 Use **Start tour** in the storefront. For a separate two-sided rehearsal, run `python3 make-tour.py` from a clone of this repository and open the generated walkthrough in a browser. This file works without Node or a network. Use **Start tour → Plumbing fitting**. Practise checkout and payment. The page switches to the shopkeeper automatically. Confirm the check, mark packed, request Porter and simulate confirmation. Try cancelling the rider before pickup. Rebook, confirm again, mark picked up, arrived and delivered. Select **Customer → Orders → DEMO-001** to see the same order. The paint brush example follows the same delivery steps.

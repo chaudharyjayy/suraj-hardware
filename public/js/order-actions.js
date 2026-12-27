@@ -26,7 +26,7 @@ export function actionPrompt(action, order) {
     COLLECT: '<p>Confirm the customer collected this order.</p>',
     REQUEST_PORTER: `<p>From · ${safe(o.pickupAddress)}</p><p>To · ${safe(o.contact.name)} · ${safe(o.contact.phone)}</p>
       <p>${safe([o.destination?.addressLine, o.destination?.locality, o.destination?.city, o.destination?.pin].join(', '))}</p>
-      <p class="note">Demo only. No details will leave this computer. The shop covers delivery. A separate confirmation is needed before pickup.</p>`,
+      <p class="note">Demo only. No details will be sent to Porter. The shop covers delivery. A separate confirmation is needed before pickup.</p>`,
     SAVE_BOOKING: `<p>Use a test reference. This records a staff entry only and does not contact Porter.</p>
       ${field('bookingRef', 'Booking reference', '', 'required minlength="2" maxlength="80"')}
       ${field('tracking', 'Tracking link (optional)', '', 'type="url" maxlength="1000"')}`,

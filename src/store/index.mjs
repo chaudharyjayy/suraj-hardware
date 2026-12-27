@@ -14,7 +14,10 @@ import { addStarterDraft } from './starter.mjs'
 import { createAudit } from './audit.mjs'
 
 export function openStore(file, key = randomBytes(32), changed = () => {}) {
-  const docs = openDocs(file, key)
+  return composeStore(openDocs(file, key), changed)
+}
+
+export function composeStore(docs, changed = () => {}) {
   docs.tx(() => addStarterDraft(docs))
   const inventory = createInventory({ all: docs.all })
   const settings = createSettings(docs)

@@ -7,8 +7,6 @@ import { id, hash } from '../shared/ids.mjs'
 import { parseCookies, readJsonBody } from './request.mjs'
 import { loadStatic } from './static.mjs'
 
-const PUBLIC_DIR = fileURLToPath(new URL('../../public', import.meta.url))
-
 const SECURITY_HEADERS = {
   'Content-Security-Policy': "default-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'",
   'X-Content-Type-Options': 'nosniff',
@@ -19,7 +17,7 @@ const SECURITY_HEADERS = {
 }
 
 export function createHandler({ config, store, cache, sessions, limiter, sign, verify, log, getPort }) {
-  const assets = loadStatic(PUBLIC_DIR)
+  const assets = config.siteOrigin ? null : loadStatic(fileURLToPath(new URL('../../public', import.meta.url)))
   const latencies = []
   let active = 0
   let checking = 0
@@ -49,9 +47,13 @@ export function createHandler({ config, store, cache, sessions, limiter, sign, v
     try {
       requireThat(!stopping && active <= LIMITS.http.maxActiveRequests, 'Shop busy. Please try later.', 503)
       const host = req.headers.host
-      const port = getPort()
-      requireThat(['127.0.0.1:' + port, 'localhost:' + port].includes(host), 'Local preview only.', 403)
       const origin = (config.tls ? 'https://' : 'http://') + host
+      if (config.siteOrigin) {
+        requireThat(origin === config.siteOrigin, 'Check the shop address.', 403)
+      } else {
+        const port = getPort()
+        requireThat(['127.0.0.1:' + port, 'localhost:' + port].includes(host), 'Local preview only.', 403)
+      }
       const url = new URL(req.url, origin)
       requireThat(url.origin === origin, 'Local preview only.', 403)
       const pathname = url.pathname
@@ -68,6 +70,7 @@ export function createHandler({ config, store, cache, sessions, limiter, sign, v
       if (!validGuest) setCookie('guest', guest + '.' + sign(guest), '/', LIMITS.guest.cookieSeconds)
 
       if (!pathname.startsWith('/api/')) {
+        requireThat(assets, 'Page unavailable.', 404)
         route = 'static'
         requireThat(!write, 'Read only.', 405)
         if (pathname === '/favicon.ico') {
