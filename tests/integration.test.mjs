@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
-import { launch } from './server.mjs'
+import { launch } from '../server.mjs'
 
 // All data below is fictional and lives only in a fresh, temporary preview.
 // Tests never use the owner's database, staff account, Redis instance or live services.

@@ -22,7 +22,15 @@ node start.mjs
 - Stock → Add product saves an incomplete record as a draft. Enter one variant per listing, photo, selling price in rupees, pack quantity, unit, specification, stock and fulfilment, then verify it to list it. Mark plumbing fittings and enter diameter and thread. Dry local products need an approval reference. Liquids should stay pickup only. Check the actual product yourself. Text checks cannot identify all liquids.
 - Use fictional personal details for checkout. Delivery requires an eligible basket and configured zone. The shop receives one test payment covering goods and delivery. There is no automatic dispatch. Follow PORTER.md for the full order, return and refund workflow. Staff refresh the queue to see changes. Customers can refresh an open order or wait for its 15-second update. Guest orders and messages are limited to the same browser cookie for seven days.
 - Use Ctrl or Command + K for quick navigation. The stock screen also supports N and slash. The owner can pause or resume multiple listings, adjust stock, view sign-ins and revoke another session. Use a second browser profile to try this.
-- Stop the server with Ctrl + C. The walkthrough test requires Python 3. For the full test suite run `node --test *.test.mjs` from this folder. Each integration test creates disposable data. To rebuild the offline walkthrough after editing public templates run `python3 make-tour.py`.
+- Stop the server with Ctrl + C. The walkthrough test requires Python 3. For the full test suite run `npm test` from this folder. Each integration test creates disposable data. To rebuild the offline walkthrough after editing public templates run `python3 make-tour.py`.
+
+## Project layout
+
+- `config/`: environment parsing and server limits. Copy `.env.example` to `.env` for local changes (`PORT`, `DATA_DIR`, `LOCAL_TLS`, `REDIS_URL`).
+- `src/`: server code. `server/` is the HTTP edge, `store/` holds state and use cases, `domain/` has pure rules and `infra/` has storage adapters.
+- `public/`: browser assets. `css/` and `js/` hold the storefront and shop desk; `js/state.js` and `js/ui.js` hold shared state and markup helpers.
+- `tests/`: Node test files. `docs/ARCHITECTURE.md` explains the layers, state and API routes. `docs/NEXT-WEBSITE-INTERACTIONS.md` keeps design notes for a future site.
+- Run `npm start` (or `node start.mjs`) to use a local `.env` file when present.
 
 ## Security and operations in this version
 

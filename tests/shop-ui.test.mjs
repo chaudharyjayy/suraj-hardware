@@ -6,9 +6,10 @@ const $=id=>{
  return nodes.get(id)
 }
 const document={getElementById:$,querySelectorAll(){return []},addEventListener(){},body:{setAttribute(){},removeAttribute(){}}}
-let code=readFileSync('public/shop.js','utf8').replace(/^import.*$/m,'').replace('run(start)','')
+const state=readFileSync('public/js/state.js','utf8').replace(/^export /gm,'')
+let code=readFileSync('public/js/shop.js','utf8').replace(/^import.*$/gm,'').replace('run(start)','')
 const context={document,location:{pathname:'/',search:'',hash:''},history:{replaceState(){}},money:n=>n??'null',label:x=>x,esc:x=>String(x??''),clearTimeout,setTimeout,setInterval(){},addEventListener(){},console}
-vm.runInNewContext(code+`
+vm.runInNewContext(state+'\n'+code+`
 cfg={pickupAddress:'DEMO'}
 products=[{sku:'SH-AABB',name:'DEMO 001',specification:'test',photo:'/api/photo/SH-AABB',purchasable:true,fulfilment:'pickup',price:1},{sku:'SH-AACC',name:'DEMO 002',photo:'/api/photo/SH-AACC',purchasable:true,fulfilment:'local',price:1}]
 save();home()
@@ -20,10 +21,10 @@ for(const kind of ['paint','plumbing']){
  }
 }
 detail(products[0].sku)
-cart={'SH-AABB':1,'SH-AACC':1}
+cart.set({items:{'SH-AABB':1,'SH-AACC':1}})
 basket()
 if(!content.innerHTML.includes('disabled'))throw Error('Mixed cart issue')
-cart={'SH-AACC':1}
+cart.set({items:{'SH-AACC':1}})
 mode='delivery'
 basket()
 if(!content.innerHTML.includes('addressLine'))throw Error('Delivery address missing')

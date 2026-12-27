@@ -14,4 +14,4 @@ Only public product listings belong in this cache. Keep orders, sessions, staff 
 
 The default snapshot lifetime is five seconds. Simultaneous reads share one load. A Redis read or write timing out after 100 ms switches the app to local storage in memory. Retries back off from half a second to thirty seconds. A successful probe resumes Redis use. Responses larger than 16 MiB pass through without caching.
 
-Run `node --test cache.test.mjs` for cache tests. They use a short-lived loopback RESP fixture, without a real Redis deployment.
+Run `node --test tests/cache.test.mjs` for cache tests. They use a short-lived loopback RESP fixture, without a real Redis deployment.

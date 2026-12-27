@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { actions, transition } from './dispatch.mjs'
+import { actions, transition } from '../src/domain/dispatch.mjs'
 
 // Ephemeral synthetic fixtures, never inserted into the shop.
 const at = '2026-12-27T00:00:00.000Z'

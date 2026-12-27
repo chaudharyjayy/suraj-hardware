@@ -4,6 +4,10 @@ from pathlib import Path
 here=Path(__file__).parent
 def read(f):
     return (here/'public'/f).read_text()
+def module(name):
+    source=(here/'public'/'js'/(name+'.js')).read_text()
+    source=re.sub(r'^import .*?$\n?','',source,flags=re.M)
+    return re.sub(r'^export ','',source,flags=re.M)
 def page(admin):
     name='admin' if admin else 'shop'
     h=read('admin.html' if admin else 'index.html')
@@ -12,7 +16,8 @@ def page(admin):
     h=h.replace('Private preview','Practice only').replace('Test orders only','No data saved')
     h=h.replace('href="/admin"','href="#" data-go="admin"').replace('href="/"','href="#" data-go="shop"')
     h=h.replace('</head>','<style>[data-do="logout"]{display:none!important}</style></head>')
-    js=read(name+'.js').split('\n',1)[1]
+    modules=['state','ui','order-actions','order-view','product-form','image'] if admin else ['state']
+    js='\n'.join(module(m) for m in modules+[name])
     js=js.replace("money(l.price*l.qty)","money(l.price)").replace("history.replaceState(null,'',location.pathname+location.search+(hash?'#'+hash:''))","return")
     js=js.replace("Text autosaves in this tab until sign-out.","Practice only. Saving is disabled.").replace("sessionStorage.","sandboxStorage.").replace("localStorage.","sandboxStorage.")
     js=js.replace("Text saved in this tab. Reattach any photo before saving.","Practice only. Saving is disabled.")
@@ -30,7 +35,7 @@ document.addEventListener('click',e=>{
  e.preventDefault()
  if(a.hash){tabName=a.hash.slice(1);render()}
 })'''
-    shared='const esc ='+read('common.js').split('export const esc =',1)[1].replace('export const','const')
+    shared='const esc ='+read('js/common.js').split('export const esc =',1)[1].replace('export const','const')
     init="""
 const sandboxStorage={getItem(){return null},setItem(){},removeItem(){}}
 const api=(...a)=>parent.offline(...a)
@@ -127,7 +132,7 @@ frame.addEventListener('load',()=>{
 })
 switchView('shop')
 """
-dispatch=(here/'dispatch.mjs').read_text().replace('export function','function')
+dispatch=(here/'src'/'domain'/'dispatch.mjs').read_text().replace('export function','function')
 # This isolated rehearsal has no actual destination or fee. Keep those checks intact on the server.
 dispatch=dispatch.replace(r'/^\d{6}$/.test(d.pin)',"d.pin==='Demo PIN'")
 assert "d.pin==='Demo PIN'" in dispatch

@@ -1,4 +1,4 @@
-import {api,esc,money} from '/common.js'
+import {api,esc,money} from './common.js'
 
 const admin=!!document.getElementById('desk')
 const commands=admin?

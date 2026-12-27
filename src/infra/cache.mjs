@@ -65,7 +65,7 @@ function command(endpoint, args, timeoutMs, sockets) {
 }
 
 export function createCache({
-  url = process.env.REDIS_URL, ttlMs = 5000, timeoutMs = 100, now = Date.now
+  url = '', ttlMs = 5000, timeoutMs = 100, now = Date.now
 } = {}) {
   const endpoint = loopback(url)
   for (const n of [ttlMs, timeoutMs]) {

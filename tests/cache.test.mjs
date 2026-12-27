@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:net'
 import { once } from 'node:events'
-import { createCache } from './cache.mjs'
+import { createCache } from '../src/infra/cache.mjs'
 
 // Local RESP fixture. No Redis installation or external service is required by these tests.
 async function fixture(t) {

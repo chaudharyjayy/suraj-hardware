@@ -1,4 +1,5 @@
-import {api,esc,money,label} from '/common.js'
+import {api,esc,money,label} from './common.js'
+import {createStore,loadLocal,saveLocal} from './state.js'
 const $ = id => document.getElementById(id)
 const main=$('main'),panel=$('panel'),content=$('content')
 const icon = name => `<svg class="ico" aria-hidden="true"><use href="#${name}"/></svg>`
@@ -6,12 +7,13 @@ const art = name => `<svg class="art" aria-hidden="true"><use href="#${name}"/><
 const dept={paint:'Paint',plumbing:'Plumbing',electrical:'Electrical'}
 function readCart(){
  try{
-   const saved=JSON.parse(localStorage.getItem('basket-v1'))||{}
+   const saved=loadLocal('basket-v1',{})||{}
    return Object.fromEntries(Object.entries(saved).filter(([sku,qty])=>
      /^SH-[A-F0-9]+$/.test(sku)&&Number.isInteger(qty)&&qty>0&&qty<=99))
  }catch{return {}}
 }
-let cfg={},products=[],category='',query='',cart=readCart(),pin='',zone,mode='pickup',destination={},quote,contact={},screen='',tourStep=0,practice='paint',busy=false,timer,selected=''
+const cart=createStore({items:readCart()})
+let cfg={},products=[],category='',query='',pin='',zone,mode='pickup',destination={},quote,contact={},screen='',tourStep=0,practice='paint',busy=false,timer,selected=''
 let filter='', limit=12, searchTimer, latestStatus=''
 const btn=(action,text,cls='',id='')=>`<button class="${cls}" data-act="${action}" data-id="${esc(id)}" type="button">${text}</button>`
 const input=(name,title,value='',attrs='required maxlength="100"')=>`<label>${title}<input name="${name}" value="${esc(value)}" ${attrs}></label>`
@@ -20,12 +22,12 @@ const pinInput=()=>input('pin','Delivery PIN code',pin,'required inputmode="nume
 const submit=text=>`<button type="submit" class="strong full">${text}</button>`
 const details=p=>[p.specification,p.diameter,p.thread,p.pack,p.unit].filter(Boolean).join(' · ')
 const bySku=id=>products.find(p=>p.sku===id)
-const lines=()=>Object.entries(cart).map(([sku,qty])=>({sku,qty}))
+const lines=()=>Object.entries(cart.get().items).map(([sku,qty])=>({sku,qty}))
 const subtotal=()=>lines().reduce((sum,l)=>sum+l.qty*(bySku(l.sku)?.price||0),0)
 const when=t=>new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})
 const save=()=>{
   quote=null
-  try{localStorage.setItem('basket-v1',JSON.stringify(cart))}catch{}
+  saveLocal('basket-v1',cart.get().items)
   $('count').textContent=lines().reduce((n,l)=>n+l.qty,0)
 }
 function notice(text){
@@ -243,10 +245,12 @@ function handle(action,id){
  case 'category':case 'all':category=action==='all'?'':id;query='';filter='';limit=12;remember(category);home();return $('list').scrollIntoView({block:'nearest'})
  case 'detail':return detail(id)
  case 'add':case 'more':case 'less':case 'remove':{
-  const n=action==='remove'?0:(cart[id]||0)+(action==='less'?-1:1)
+  const items={...cart.get().items}
+  const n=action==='remove'?0:(items[id]||0)+(action==='less'?-1:1)
   if(n>99)throw Error('Maximum quantity is 99.')
-  if(n>0)cart[id]=n
-  else delete cart[id]
+  if(n>0)items[id]=n
+  else delete items[id]
+  cart.set({items})
   save()
   return basket()
  }
@@ -269,7 +273,7 @@ async function send(form){
  case 'checkout':{
   contact=data
   const o=await api('/orders','POST',{quoteId:quote.id,summaryRevision:quote.summaryRevision,contact})
-  cart={};save()
+  cart.set({items:{}});save()
   return payment(o)
  }
  case 'message':return thread(await api('/enquiries','POST',{...data,...(form.dataset.order?{orderId:form.dataset.order}:{})}))

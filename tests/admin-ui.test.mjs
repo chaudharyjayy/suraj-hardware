@@ -25,7 +25,15 @@ globalThis.location={hash:'#orders'}
 globalThis.sessionStorage={getItem(){return null}}
 globalThis.CustomEvent=class {}
 try{
-  let js=readFileSync(wd+'/public/admin.js','utf8').replace("'/common.js'",JSON.stringify(wd+'/public/common.js')).replace("api('/staff/session').then", "await Promise.resolve().then(() => api('/staff/session')).then")
+  // The browser loads ES modules from /js/. This harness copies them beside the
+  // temporary entry module so Node can run the same code against a real server.
+  const source=wd+'/public/js/'
+  const rewrite=text=>text.replace(/from '\.\/([\w-]+)\.js'/g,"from './$1.mjs'")
+  for(const name of ['common','state','ui','order-actions','order-view','product-form','image']){
+    writeFileSync(dir+'/'+name+'.mjs',rewrite(readFileSync(source+name+'.js','utf8')))
+  }
+  let js=rewrite(readFileSync(source+'admin.js','utf8'))
+    .replace("api('/staff/session').then", "await Promise.resolve().then(() => api('/staff/session')).then")
   const extra='\n export {desk,api,login,editor,saveProduct,showStock,showSetup,showMessages,showOrders,orderAction,applyAction,stockChange,zone,records,sheet,render}; export function sign(){staff=true}; export function setPhoto(x){photo=x}'
   writeFileSync(dir+'/admin.mjs',js+extra)
   const m=await import(dir+'/admin.mjs')
