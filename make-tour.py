@@ -66,25 +66,24 @@ const guide={
  paid:'Verify payment & stock, then mark packed.',
  porter_pending:'Simulate confirmation. A request on its own is still pending.',
  rider_booked:'Try rider pickup or cancel and rebook.',rebook_needed:'Request Porter again. The customer has already paid.',
- in_transit:'Mark the rider’s arrival.',arrived:'Mark delivered to complete the order.',ready:'Confirm collection at the counter.',
+ in_transit:'Mark the rider’s arrival.',arrived:'Mark delivered to complete the order.',
  delivered:'Delivered. Open Customer → Orders to see the completed order.',
- collected:'Collected. Open Customer → Orders to see the completed order.',
  delivery_failed:'Request a return.',return_pending:'Confirm return at the shop.',returned:'Check the stock and repack for a second attempt.'
 }
 function tip(){
  if(demo&&side==='admin'){
    if(demo.status==='paid'&&demo.verified){promptBar.textContent='Mark the order packed.';return}
-   if(demo.status==='packed'){promptBar.textContent=demo.method==='pickup'?'Mark ready for pickup. The customer collects the paint at the shop.':'Request a demo Porter rider, then confirm the booking.';return}
+   if(demo.status==='packed'){promptBar.textContent='Request a demo Porter rider, then confirm the booking.';return}
  }
  promptBar.textContent=demo?(side==='admin'?guide[demo.status]||'Practice complete.':'Open Orders → DEMO-001 for the latest status. Choose Shopkeeper to update it.'):'Choose Start tour to practise a purchase. No data is saved.'
 }
 function begin(kind){
- const at=new Date().toISOString(),delivery=kind==='plumbing'
+ const at=new Date().toISOString()
  demo={id:'DEMO-001',createdAt:at,status:'paid',paymentStatus:'paid',verified:false,refundState:'none',version:1,
   contact:{name:'Practice customer',phone:'Demo only'},pickupAddress:shop.pickupAddress,
-  destination:delivery?{addressLine:'Practice destination',city:'Demo city',locality:'Demo locality',pin:'Demo PIN'}:null,
-  method:delivery?'delivery':'pickup',subtotalPaise:null,deliveryPaise:delivery?null:0,totalPaise:null,
-  lines:[{name:delivery?'DEMO 001 · Plumbing':'DEMO 001 · Paint',sku:'DEMO 001',qty:1,price:null,specs:'Details not set',fulfilment:delivery?'local':'pickup'}],
+  destination:{addressLine:'Practice destination',city:'Demo city',locality:'Demo locality',pin:'Demo PIN'},
+  method:'delivery',subtotalPaise:null,deliveryPaise:null,totalPaise:null,
+  lines:[{name:kind==='plumbing'?'DEMO 001 · Plumbing fitting':'DEMO 001 · Paint brush',sku:'DEMO 001',qty:1,price:null,specs:'Details not set',fulfilment:'local'}],
   history:[{status:'new',occurredAt:at},{status:'paid',occurredAt:at}],attempts:[],porter:null,
   customerUpdate:'Practice payment complete. Waiting for the shop to check stock.'}
  switchView('admin')

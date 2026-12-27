@@ -7,10 +7,15 @@ const MAX_PHOTO_DATA_URL = 1400000
 const MAX_COUNT = 100000
 const MAX_PRICE_PAISE = 100000000
 const CATEGORIES = ['paint', 'plumbing', 'electrical']
-const FULFILMENT = ['local', 'pickup']
+const FULFILMENT = ['local', 'enquiry']
 const TEXT_FIELDS = ['name', 'category', 'specification', 'diameter', 'thread', 'pack', 'unit', 'fulfilment', 'approval']
 const LIQUID_OR_SOLVENT = /\b(thinners?|adhesives?|liquid|emulsion|enamel|distemper|primer|solvents?)\b/i
 const DRY_PAINT_TOOL = /\b(brush(es)?|rollers?|tray(s)?|tapes?|sandpaper|scrapers?)\b/i
+
+export function deliveryApproved(data) {
+  return Boolean(data.fulfilment === 'local' && data.dry && data.approval &&
+    !LIQUID_OR_SOLVENT.test(data.name) && (data.category !== 'paint' || DRY_PAINT_TOOL.test(data.name)))
+}
 
 export const isListed = variant => !variant.paused && !variant.gaps.length
 
@@ -42,7 +47,7 @@ export function validateProduct(body) {
   }
   const gaps = ['name', 'category', 'specification', 'pack', 'unit', 'photo', 'fulfilment'].filter(key => !data[key])
   if (data.category) requireThat(CATEGORIES.includes(data.category), 'Choose a department.')
-  if (data.fulfilment) requireThat(FULFILMENT.includes(data.fulfilment), 'Choose pickup or local delivery.')
+  if (data.fulfilment) requireThat(FULFILMENT.includes(data.fulfilment), 'Choose local delivery or enquiry only.')
   if (data.fitting) {
     for (const key of ['diameter', 'thread']) if (!data[key]) gaps.push(key)
   }
@@ -51,8 +56,8 @@ export function validateProduct(body) {
   if (!data.checked) gaps.push('owner verification')
   if (data.fulfilment === 'local') {
     if (!data.approval) gaps.push('courier approval')
-    if (!data.dry || LIQUID_OR_SOLVENT.test(data.name) || (data.category === 'paint' && !DRY_PAINT_TOOL.test(data.name))) {
-      gaps.push('pickup only for liquids or unverified paint items')
+    if (!deliveryApproved({ ...data, approval: true })) {
+      gaps.push('choose enquiry only for liquids or unverified paint items')
     }
   }
   return { data, gaps }

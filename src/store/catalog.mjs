@@ -1,6 +1,6 @@
 // Staff product editing and the public catalog.
 import { changesOpenVariant } from '../domain/inventory.mjs'
-import { validateProduct, isListed } from '../domain/catalog.mjs'
+import { validateProduct, isListed, deliveryApproved } from '../domain/catalog.mjs'
 import { requireThat } from '../domain/errors.mjs'
 import { str, num } from '../domain/validators.mjs'
 import { id, nowIso } from '../shared/ids.mjs'
@@ -10,13 +10,15 @@ export function createCatalog({ all, put, find, inventory }) {
 
   function publicProduct(variant) {
     const { count, checked, approval, dry, ...visible } = variant.data
-    const canBuy = stock(variant).available > 0
+    const inStock = stock(variant).available > 0
+    const deliverable = deliveryApproved(variant.data)
     return {
       ...visible,
       photo: '/api/photo/' + variant.sku + '?v=' + variant.revision,
       sku: variant.sku,
-      stockStatus: canBuy ? 'in_stock' : 'out',
-      purchasable: canBuy,
+      fulfilment: deliverable ? 'local' : 'enquiry',
+      stockStatus: inStock ? 'in_stock' : 'out',
+      purchasable: inStock && deliverable,
     }
   }
 

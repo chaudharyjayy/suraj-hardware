@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-test('Offline walkthrough scripts and handoff for both pickup and delivery',async t=>{
+test('Offline walkthrough scripts and handoff for both delivery examples',async t=>{
 const dir=mkdtempSync(join(tmpdir(),'suraj-walkthrough-'))
 t.after(()=>rmSync(dir,{recursive:true,force:true}))
 const file=join(dir,'walkthrough.html')
@@ -25,14 +25,14 @@ for(const html of [pages.admin,pages.shop]){
  for(const action of ['VERIFY_STOCK','PACK','REQUEST_PORTER','CONFIRM_PORTER','RIDER_CANCELLED','REQUEST_PORTER','CONFIRM_PORTER','PARCEL_COLLECTED','ARRIVED','DELIVER'])await offline('/staff/orders/DEMO-001/actions','POST',{action,payload:{confirmed:true}})
  assert.equal(demo.status,'delivered')
  begin('paint')
- assert.ok(pages.shop.includes('Order paint for shop pickup'))
- assert.ok(!pages.admin.includes('money(l.price * l.qty)'))
+ assert.equal(demo.method,'delivery')
+ assert.match(demo.lines[0].name,/Paint brush/)
+ assert.doesNotMatch(pages.shop,/Free shop pickup|data-act="pickup"/i)
  assert.ok(pages.shop.includes('parent.begin(practice)'))
- for(const action of ['VERIFY_STOCK','PACK','READY','COLLECT']){
+ for(const action of ['VERIFY_STOCK','PACK','REQUEST_PORTER','CONFIRM_PORTER','PARCEL_COLLECTED','ARRIVED','DELIVER']){
    await offline('/staff/orders/DEMO-001/actions','POST',{action,payload:{confirmed:true}})
-   if(action==='PACK')assert.match(promptBar.textContent,/ready for pickup/)
-   assert.doesNotMatch(promptBar.textContent,/Porter/)
+   if(action==='PACK')assert.match(promptBar.textContent,/Porter/)
  }
- assert.equal(demo.status,'collected')
+ assert.equal(demo.status,'delivered')
 })()`,ctx)
 })

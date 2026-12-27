@@ -9,6 +9,7 @@ export function productForm(r, draft, p, photo) {
   return `
     <small>Add one variant per listing. Leave unknown details blank to keep it as a draft.</small>
     ${gaps(r)}
+    ${r?.reference ? `<p class="note">${safe(r.reference)}</p>` : ''}
     ${r ? '' : `<div class="between"><small id="autosave">${draft ? 'Unsaved fields restored. Reattach any photo.' : 'Text autosaves in this tab until sign-out.'}</small><button type="button" class="quiet" data-do="discard" ${draft ? '' : 'hidden'}>Clear draft</button></div>`}
     <details class="stage" open><summary>1 · Product and size</summary><div class="stack">
     ${field('name', 'Product name', p.name)}
@@ -42,10 +43,10 @@ export function productForm(r, draft, p, photo) {
       ${r?.reserved ? `<small>${r.reserved} reserved. Include these in the count.</small>` : ''}
     </fieldset>
     </div></details>
-    <details class="stage"><summary>3 · Pickup and delivery</summary><div class="stack">
+    <details class="stage"><summary>3 · Delivery eligibility</summary><div class="stack">
     <fieldset class="stack"><legend>Fulfilment</legend>
-      ${select('fulfilment', 'How can customers get this?', p.fulfilment, { '': 'Choose a method', pickup: 'Pickup only', local: 'Pickup and local delivery' })}
-      <small>Keep paint, thinner and liquid adhesives on pickup only.</small>
+      ${select('fulfilment', 'How can customers get this?', p.fulfilment === 'pickup' ? 'enquiry' : p.fulfilment, { '': 'Choose a method', local: 'Local delivery', enquiry: 'Enquiry only' })}
+      <small>Choose enquiry only for liquid paint, thinner and adhesives. Customers can ask about them without placing an order.</small>
       <div id="delivery" class="stack">
         ${check('dry', 'This is a dry item approved for delivery.', p.dry)}
         ${field('approval', 'Courier approval reference', p.approval)}

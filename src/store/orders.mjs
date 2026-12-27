@@ -1,6 +1,6 @@
 // Order lifecycle: placement, simulated payment, expiry and staff actions.
 import { reconcileReturn } from '../domain/inventory.mjs'
-import { isListed } from '../domain/catalog.mjs'
+import { isListed, deliveryApproved } from '../domain/catalog.mjs'
 import { HttpError, requireThat } from '../domain/errors.mjs'
 import { str, num } from '../domain/validators.mjs'
 import { actions, transition } from '../domain/dispatch.mjs'
@@ -92,6 +92,7 @@ export function createOrders({ get, all, put, find, quotes, audit }) {
   }
 
   function payment(order, stage, body) {
+    requireThat(order.method === 'delivery' || order.status !== 'new', 'Start a new delivery order.', 409)
     if (stage === 'payment') {
       requireThat(order.status === 'new', 'This checkout is closed.', 409)
       if (!order.paymentId) {
@@ -105,7 +106,7 @@ export function createOrders({ get, all, put, find, quotes, audit }) {
     if (body.success) {
       for (const line of order.lines) {
         const variant = find('variant', line.sku)
-        requireThat(isListed(variant) && variant.data.count >= line.qty, 'Stock is on hold. No payment was taken.', 409)
+        requireThat(isListed(variant) && deliveryApproved(variant.data) && variant.data.count >= line.qty, 'Stock is on hold. No payment was taken.', 409)
         variant.data.count -= line.qty
         variant.revision++
         put('variant', line.sku, variant)
@@ -127,8 +128,7 @@ export function createOrders({ get, all, put, find, quotes, audit }) {
     if (DISPATCH_SENSITIVE_ACTIONS.includes(body.action)) {
       for (const line of order.lines) {
         const variant = find('variant', line.sku)
-        const eligible = isListed(variant) && variant.data.dry && variant.data.approval &&
-          variant.data.fulfilment === 'local' && variant.data.name === line.name
+        const eligible = isListed(variant) && deliveryApproved(variant.data) && variant.data.name === line.name
         requireThat(eligible, 'Delivery eligibility changed. Hold the parcel and review the listing.', 409)
       }
     }

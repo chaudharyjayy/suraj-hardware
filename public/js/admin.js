@@ -15,9 +15,9 @@ let page, staff = false, records = [], zones = [], timer, loading = 0, photo = '
 
 const guide = `<ol class="guide">
   <li><strong>List a product</strong><p>In Stock, add one size or variant at a time. Save unfinished items as drafts. Confirm the details to list one in this preview.</p></li>
-  <li><strong>Set up delivery</strong><p>In Settings, add the PIN, city, locality and fee using a Porter quote. Keep liquids on pickup.</p></li>
+  <li><strong>Set up delivery</strong><p>In Settings, add the PIN, city, locality and fee using a Porter quote. Keep liquids enquiry only.</p></li>
   <li><strong>Try a checkout</strong><p>Open the storefront and place a demo order. In Orders, refresh, check payment and stock, then pack it.</p></li>
-  <li><strong>Hand over the parcel</strong><p>Mark pickup ready or request Porter. Wait for a separate booking confirmation before handing it over. Update the order through delivery.</p></li>
+  <li><strong>Hand over the parcel</strong><p>Request Porter once the parcel is packed. Wait for a separate booking confirmation before handing it over. Update the order through delivery.</p></li>
 </ol>`
 function toast(text) {
   clearTimeout(timer)
@@ -122,7 +122,7 @@ function productRow(r, i) {
       <dl class="ledger">
       ${[['Department', label(p.category)], ['Specification', p.specification], ['Pack quantity', p.pack], ['Selling unit', p.unit],
           ...(p.fitting ? [['Diameter', p.diameter], ['Thread', p.thread]] : []),
-          ['Fulfilment', p.fulfilment === 'local' ? 'Local delivery and pickup' : p.fulfilment === 'pickup' ? 'Pickup only' : ''],
+          ['Fulfilment', p.fulfilment === 'local' ? 'Local delivery' : p.fulfilment ? 'Enquiry only' : ''],
           ...(p.fulfilment === 'local' ? [['Courier approval', p.approval]] : []), ['Revision', r.revision]].map(([key, value]) =>
             `<div><dt>${key}</dt><dd>${safe(value || 'Not set')}</dd></div>`).join('')}
       </dl>
@@ -247,14 +247,14 @@ function showThreads() {
 }
 function showSetup({ settings: s, zones: list }) {
   zones = list
-  const keys = { pickupAddress: 'pickup address', pickupHours: 'hours', shopContact: 'contact', whatsappNumber: 'WhatsApp number', policyDelivery: 'delivery policy', policyReturns: 'return policy', policyPrivacy: 'privacy policy', gstVerified: 'GST review' }
+  const keys = { pickupAddress: 'dispatch address', pickupHours: 'hours', shopContact: 'contact', whatsappNumber: 'WhatsApp number', policyDelivery: 'delivery policy', policyReturns: 'return policy', policyPrivacy: 'privacy policy', gstVerified: 'GST review' }
   const missing = Object.entries(keys).filter(([k]) => !s[k]).map(([, v]) => v)
   desk.innerHTML = lead('Settings') + `<div class="columns">
     <form class="panel stack" data-save="settings">
       <h2>Shop details</h2>
       ${missing.length ? `<p class="note warm">To verify · ${missing.join(', ')}</p>` : ''}
-      ${field('pickupAddress', 'Pickup address', s.pickupAddress)}
-      ${field('pickupHours', 'Pickup hours', s.pickupHours)}
+      ${field('pickupAddress', 'Dispatch address for riders', s.pickupAddress)}
+      ${field('pickupHours', 'Shop hours', s.pickupHours)}
       ${field('shopContact', 'Shop contact', s.shopContact)}
       ${field('whatsappNumber', 'WhatsApp with country code', s.whatsappNumber, 'type="tel"')}
       <details class="stage"><summary>Shop policies and GST</summary><div class="stack">
@@ -272,7 +272,7 @@ function showSetup({ settings: s, zones: list }) {
         <div class="between"><h3>${safe(z.locality)}, ${safe(z.city)} ${safe(z.pin)}</h3>
         <strong>${money(z.fee)}</strong></div><p>Quote · ${safe(z.reference)}</p>
         <div class="row actions">${btn('zone', 'Edit', 'quiet', i)}${btn('delete-zone', 'Remove', 'warn', i)}</div>
-      </div>`).join('') : '<div class="note warm">No zones yet. Only pickup is available.</div>'}
+      </div>`).join('') : '<div class="note warm">No zones yet. Add a zone to enable delivery checkout.</div>'}
     </section>
     </div>
     <div id="security"></div>`

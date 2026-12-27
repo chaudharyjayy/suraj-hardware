@@ -1,5 +1,5 @@
 // Delivery eligibility and quote snapshots.
-import { isListed } from '../domain/catalog.mjs'
+import { isListed, deliveryApproved } from '../domain/catalog.mjs'
 import { requireThat } from '../domain/errors.mjs'
 import { str, num, pinCode, norm } from '../domain/validators.mjs'
 import { id, hash } from '../shared/ids.mjs'
@@ -11,7 +11,7 @@ export function createQuotes({ get, put, find, settings, inventory }) {
 
   function compute(body) {
     const method = body.method
-    requireThat(['pickup', 'delivery'].includes(method))
+    requireThat(method === 'delivery', 'This shop offers local delivery only.')
     requireThat(Array.isArray(body.lines) && body.lines.length > 0 && body.lines.length <= 50, 'Add an item first.')
     const seen = new Set()
     const reasons = []
@@ -24,8 +24,8 @@ export function createQuotes({ get, put, find, settings, inventory }) {
       const data = variant.data
       requireThat(isListed(variant) && stock(variant).available >= qty,
         'An item is no longer available in this quantity. Review your basket.', 409)
-      if (method === 'delivery' && data.fulfilment !== 'local') {
-        reasons.push({ sku, message: data.name + ' is pickup only. Collect everything or remove this item for delivery.' })
+      if (!deliveryApproved(data)) {
+        reasons.push({ sku, message: data.name + ' cannot be delivered. Remove it and contact the shop for help.' })
       }
       return {
         sku,
@@ -39,22 +39,18 @@ export function createQuotes({ get, put, find, settings, inventory }) {
     })
     const subtotalPaise = lines.reduce((sum, line) => sum + line.price * line.qty, 0)
     const pickupAddress = settings().pickupAddress
-    requireThat(pickupAddress, 'The shop needs to confirm its pickup address before checkout.')
-    let destination = null
+    requireThat(pickupAddress, 'The shop needs to confirm its dispatch address before checkout.')
+    const pin = str(body.pin, 6)
+    const zone = get('zone', pin)
+    const { addressLine, city, locality } = body.destination || {}
+    const destination = { pin, addressLine: str(addressLine, 500), city: str(city), locality: str(locality) }
     let status = 'eligible'
-    let deliveryPaise = 0
-    if (method === 'delivery') {
-      const pin = str(body.pin, 6)
-      const zone = get('zone', pin)
-      const { addressLine, city, locality } = body.destination || {}
-      destination = { pin, addressLine: str(addressLine, 500), city: str(city), locality: str(locality) }
-      if (reasons.length) status = 'pickup_only'
-      else if (!pin) status = 'address_required'
-      else if (!zone) status = 'out_of_zone'
-      else if (destination.addressLine.length < 4 || !destination.city || !destination.locality) status = 'address_required'
-      else if (norm(zone.city) !== norm(city) || norm(zone.locality) !== norm(locality)) status = 'out_of_zone'
-      deliveryPaise = status === 'eligible' ? zone.fee : null
-    }
+    if (reasons.length) status = 'restricted'
+    else if (!pin) status = 'address_required'
+    else if (!zone) status = 'out_of_zone'
+    else if (destination.addressLine.length < 4 || !destination.city || !destination.locality) status = 'address_required'
+    else if (norm(zone.city) !== norm(city) || norm(zone.locality) !== norm(locality)) status = 'out_of_zone'
+    const deliveryPaise = status === 'eligible' ? zone.fee : null
     return {
       method,
       lines,

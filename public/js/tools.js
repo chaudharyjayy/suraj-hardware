@@ -3,7 +3,7 @@ import {api,esc,money} from './common.js'
 const admin=!!document.getElementById('desk')
 const commands=admin?
   {orders:'Orders',stock:'Stock & products',messages:'Messages',setup:'Shop settings'}:
-  {tour:'Practise an order',paint:'Paint',plumbing:'Plumbing',electrical:'Electrical',cart:'Basket',orders:'Track an order',pin:'Check delivery PIN',messages:'Message the shop',contact:'Pickup address',policies:'Delivery, returns & privacy'}
+  {tour:'Practise an order',paint:'Paint',plumbing:'Plumbing',electrical:'Electrical',cart:'Basket',orders:'Track an order',pin:'Check delivery PIN',messages:'Message the shop',contact:'Shop address',policies:'Delivery, returns & privacy'}
 function shortcuts(){
   if(document.querySelector('dialog[open]'))return
   const d=document.createElement('dialog')

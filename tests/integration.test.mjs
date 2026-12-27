@@ -17,7 +17,7 @@ const fitting = {revision:0, name:'Test fitting', category:'plumbing', specifica
   unit:'piece', photo, fitting:true, diameter:'Fixture diameter', thread:'Fixture thread',
   fulfilment:'local', dry:true, approval:'Test only', checked:true, price:33, count:2}
 const paint = {revision:0, name:'Test paint', category:'paint', specification:'Test shade', pack:'1',
-  unit:'tin', photo, fulfilment:'pickup', dry:false, checked:true, price:44, count:1}
+  unit:'tin', photo, fulfilment:'enquiry', dry:false, checked:true, price:44, count:1}
 
 function client(url) {
   const jar = new Map()
@@ -146,7 +146,7 @@ test('HTTP delivery checkout reserves once, pays once and hands off only after p
   assert.equal((await stock()).data.count, 1)
 })
 
-test('HTTP pickup remains free outside the zone and for a mixed basket containing paint', async t => {
+test('Delivery only rejects pickup, out-of-zone addresses and mixed baskets with restricted paint', async t => {
   const {shop, buyer, cart} = await preview(t)
   const p = await shop('/staff/products', paint)
   assert.deepEqual(p.gaps, [])
@@ -158,24 +158,15 @@ test('HTTP pickup remains free outside the zone and for a mixed basket containin
   }
   const lines = [...cart.lines,{sku:p.sku,qty:1}]
   const mixed = await buyer('/quote', {...cart,lines})
-  assert.equal(mixed.status,'pickup_only')
+  assert.equal(mixed.status,'restricted')
   assert.equal(mixed.reasons[0].sku,p.sku)
   assert.equal(mixed.quote,null)
   assert.equal((await buyer('/quote', cart)).status, 'eligible')
-  const pickup = await buyer('/quote',{lines,method:'pickup'})
-  assert.equal(pickup.totalPaise,77)
-  assert.equal(pickup.deliveryPaise,0)
-  const order = await buyer('/orders',checkout(pickup))
-  await pay(buyer,order)
-  let staff = await staffOrder(shop, order.id)
-  staff = await action(shop,staff,'VERIFY_STOCK',{confirmed:true})
-  staff = await action(shop,staff,'PACK')
-  await action(shop,staff,'REQUEST_PORTER',{}, {status:409})
-  staff = await action(shop,staff,'READY')
-  staff = await action(shop,staff,'COLLECT')
-  const seen = await buyer('/orders/' + order.id)
-  assert.equal(seen.status, 'collected')
-  assert.equal(seen.porter, null)
+  await buyer('/quote',{lines,method:'pickup'},{status:400})
+  const entry = (await buyer('/products')).products.find(item=>item.sku===p.sku)
+  assert.equal(entry.purchasable,false)
+  assert.equal(entry.fulfilment,'enquiry')
+  assert.equal((await buyer('/orders')).orders.length,0)
 })
 
 test('HTTP competing orders cannot exceed stock and failed test payment restores availability', async t => {
@@ -241,7 +232,17 @@ test('HTTP missing owner fields stay blank and unpublished until a complete item
   const unsafe = await shop('/staff/products',{...paint,fulfilment:'local',dry:true,approval:'Test'})
   assert.ok(unsafe.gaps.length)
   assert.equal((await buyer('/products')).products.length,1)
-  assert.equal((await shop('/staff/variants')).drafts.length,2)
+  const {drafts}=await shop('/staff/variants')
+  assert.equal(drafts.length,3)
+  const primer=drafts.find(item=>item.reference?.includes('B076VDVYCV'))
+  assert.equal(primer.data.specification,'White · Matte · 10 L total')
+  assert.equal(primer.data.fulfilment,'enquiry')
+  for(const key of ['pack','unit','photo','approval'])assert.equal(primer.data[key],'')
+  assert.equal(primer.data.price,null)
+  assert.equal(primer.data.count,null)
+  assert.equal(primer.data.checked,false)
+  const before=await shop('/staff/products',{sku:primer.sku,revision:primer.revision,...primer.data,pack:'Owner test'})
+  assert.equal(before.data.pack,'Owner test')
 })
 test('A paid order keeps its exact fitting until handover or refund',async t=>{
   const {shop,buyer,cart,sku,stock}=await preview(t)
@@ -277,9 +278,9 @@ test('Changing delivery access after packing blocks dispatch but still allows re
   const verified=await action(shop,await staffOrder(shop,paid.id),'VERIFY_STOCK',{confirmed:true})
   const packed=await action(shop,verified,'PACK')
   const v=await stock()
-  await shop('/staff/products',{...v.data,sku,revision:v.revision,fulfilment:'pickup',dry:false,approval:''})
+  await shop('/staff/products',{...v.data,sku,revision:v.revision,fulfilment:'enquiry',dry:false,approval:''})
   await action(shop,packed,'REQUEST_PORTER',{}, {status:409})
-  const refunded=await action(shop,packed,'REQUEST_REFUND',{evidence:'Pickup only',damaged:{[sku]:0}})
+  const refunded=await action(shop,packed,'REQUEST_REFUND',{evidence:'Delivery no longer available',damaged:{[sku]:0}})
   assert.equal(refunded.refundPaise,54)
 })
 
