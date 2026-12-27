@@ -243,3 +243,50 @@ test('HTTP missing owner fields stay blank and unpublished until a complete item
   assert.equal((await buyer('/products')).products.length,1)
   assert.equal((await shop('/staff/variants')).drafts.length,2)
 })
+
+test('A paid order keeps its exact fitting until handover or refund',async t=>{
+  const {shop,buyer,cart,sku,stock}=await preview(t)
+  const paid=await pay(buyer,await buyer('/orders',checkout(await buyer('/quote',cart))))
+  const v=await stock()
+  for(const change of [{diameter:'Different diameter'},{thread:'Different thread'},{unit:'pair'},{pack:'4'}]){
+    await shop('/staff/products',{...v.data,sku,revision:v.revision,...change},{status:409})
+  }
+  const updated=await shop('/staff/products',{...v.data,sku,revision:v.revision,price:v.data.price+1})
+  assert.equal((await buyer('/orders/'+paid.id)).totalPaise,54)
+  await action(shop,await staffOrder(shop,paid.id),'REQUEST_REFUND',{evidence:'Customer cancelled',damaged:{[sku]:0}})
+  const final=await stock()
+  assert.equal(final.data.count,2)
+  assert.ok(final.revision>updated.revision)
+  await shop('/staff/products',{...final.data,sku,revision:final.revision,diameter:'Different diameter'})
+})
+
+test('A refund never invents a stock count when the owner cleared it',async t=>{
+  const {shop,buyer,cart,sku,stock}=await preview(t)
+  const paid=await pay(buyer,await buyer('/orders',checkout(await buyer('/quote',cart))))
+  const v=await stock()
+  await shop('/staff/products',{...v.data,sku,revision:v.revision,count:null,checked:false})
+  const result=await action(shop,await staffOrder(shop,paid.id),'REQUEST_REFUND',{evidence:'Test refund',damaged:{[sku]:0}})
+  assert.equal(result.refundPaise,54)
+  const draft=(await shop('/staff/variants')).drafts.find(x=>x.sku===sku)
+  assert.equal(draft.data.count,null)
+  assert.ok(draft.gaps.includes('stock count'))
+})
+
+test('Changing delivery access after packing blocks dispatch but still allows refunds',async t=>{
+  const {shop,buyer,cart,sku,stock}=await preview(t)
+  const paid=await pay(buyer,await buyer('/orders',checkout(await buyer('/quote',cart))))
+  const verified=await action(shop,await staffOrder(shop,paid.id),'VERIFY_STOCK',{confirmed:true})
+  const packed=await action(shop,verified,'PACK')
+  const v=await stock()
+  await shop('/staff/products',{...v.data,sku,revision:v.revision,fulfilment:'pickup',dry:false,approval:''})
+  await action(shop,packed,'REQUEST_PORTER',{}, {status:409})
+  const refunded=await action(shop,packed,'REQUEST_REFUND',{evidence:'Pickup only',damaged:{[sku]:0}})
+  assert.equal(refunded.refundPaise,54)
+})
+
+test('Incomplete plumbing details cannot silently appear in the shop',async t=>{
+  const {shop,buyer}=await preview(t)
+  const draft=await shop('/staff/products',{...fitting,diameter:'',thread:''})
+  assert.deepEqual(draft.gaps,['diameter','thread'])
+  assert.ok(!(await buyer('/products')).products.some(p=>p.sku===draft.sku))
+})

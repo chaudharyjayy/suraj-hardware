@@ -1,3 +1,4 @@
+import {changesOpenVariant,reconcileReturn} from './src/domain/inventory.mjs'
 import {codec} from './vault.mjs'
 import {DatabaseSync,backup} from 'node:sqlite'
 import {randomBytes,createHash} from 'node:crypto'
@@ -108,8 +109,11 @@ export function openStore(file,key=randomBytes(32),changed=()=>{}) {
       const old=b.sku?find('variant',str(b.sku)):null
       ok((old?.revision??0)===b.revision,'Reload the stock list and try again.',409)
       if(old)ok(!stock(old).reserved,'Wait for the open checkout to finish before editing this item.',409)
+      const next=product(b)
+      if(old)ok(!changesOpenVariant(old,next.data,orders()),
+        'A paid order still needs this exact variant. Create a separate listing for a different size, thread or pack.',409)
       const sku=old?.sku??('SH-'+id().slice(0,8).toUpperCase())
-      return stock(put('variant',sku,{sku,revision:b.revision+1,paused:old?.paused??false,...product(b)}))
+      return stock(put('variant',sku,{sku,revision:b.revision+1,paused:old?.paused??false,...next}))
     }
     if(method==='PATCH'&&/^\/staff\/variants\/[^/]+$/.test(path)){
       const v=find('variant',key)
@@ -270,9 +274,12 @@ export function openStore(file,key=randomBytes(32),changed=()=>{}) {
     if(next.paymentStatus==='refunded'&&o.paymentStatus==='paid'){
       for(const l of o.lines){
         const v=find('variant',l.sku)
-        const restored=l.qty-num(next.damaged[l.sku],0,l.qty)
-        v.data.count+=restored;v.revision++;put('variant',l.sku,v)
-        put('stockLog',id(),{at:time(),sku:l.sku,orderId:o.id,restored,reason:'refund reconciliation'})
+        const {count,restored,pendingRecount}=reconcileReturn(v.data.count,l.qty,num(next.damaged[l.sku],0,l.qty))
+        v.data.count=count
+        v.revision++
+        put('variant',l.sku,v)
+        if(pendingRecount) audit('inventory','Refund requires a physical stock count for '+l.sku+' ('+pendingRecount+' sellable returned)',o.id)
+        put('stockLog',id(),{at:time(),sku:l.sku,orderId:o.id,restored,pendingRecount,reason:'refund reconciliation'})
       }
     }
     return display(update(next,b.action),true)
