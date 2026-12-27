@@ -1,0 +1,31 @@
+:root{--paper:#fdfcf9;--green:#193e35;--ink:#182923;--muted:#57655f;--line:#dce0d9;--rust:#ae421f;color:var(--ink);background:var(--paper);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;overflow-wrap:anywhere}
+h1,h2,h3{line-height:1.14;letter-spacing:-.035em}
+a{color:var(--green);text-underline-offset:3px}
+button,input,select,textarea{font:inherit;color:inherit;border:1px solid var(--line);border-radius:7px;padding:11px;min-width:0;background:white;max-width:100%}
+button,.primary,.accent{cursor:pointer;font-weight:600;line-height:1.32}
+.primary,.accent{background:var(--green);border-color:var(--green);color:white}
+.accent{background:var(--rust);border-color:var(--rust)}
+button:disabled{opacity:.58;cursor:default}
+button:not(:disabled):hover{filter:brightness(.95)}
+:focus-visible{outline:3px solid #cc7e26;outline-offset:3px}
+.brand{font-size:clamp(20px,3vw,26px);font-weight:800;text-decoration:none;letter-spacing:-.055em;color:var(--green)}
+.brand span{color:var(--rust)}
+.wrap{max-width:1120px;margin:auto;width:calc(100% - 32px)}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+.palette{width:min(92%,420px);max-height:80dvh;border:1px solid var(--line);border-radius:14px;padding:16px;color:var(--ink);overflow:auto}
+.palette::backdrop{background:#132d2577}
+.palette input,.palette button{width:100%;margin:3px 0;text-align:left}
+.palette section button{border:0;background:var(--paper)}
+.palette section button:focus,.palette section button:hover{background:#e9f2eb}
+header .tools .jump,.shop button.jump{font-size:12px;background:transparent;color:inherit;padding:2px;border:0;font-weight:500}
+@media(max-width:860px){body .jump{display:none!important}}
+button:not(:disabled):active{transform:translateY(1px)}
+.skeleton{display:block;min-height:180px;margin:20px auto;padding:36px 20px;color:var(--green);background:#eef1ed;border-radius:12px}
+#security{display:grid;gap:20px;min-width:0;margin-top:20px}
+#security details.cost{display:block}
+.cost label{display:grid;gap:4px;margin:10px 0}
+.cost output{font-weight:bold;color:var(--green)}
+@media(prefers-reduced-motion:no-preference){dialog[open]{animation:appear .15s ease-out}@keyframes appear{from{opacity:0;transform:translateY(4px)}}}

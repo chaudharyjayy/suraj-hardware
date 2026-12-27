@@ -14,3 +14,10 @@ build/
 coverage/
 *.log
 .DS_Store
+
+# Runtime data and generated walkthrough
+*.sqlite*
+*.db
+*.zip
+Suraj-Walkthrough.html
+__pycache__/
