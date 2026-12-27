@@ -1,4 +1,5 @@
 // Staff product editing and the public catalog.
+import { changesOpenVariant } from '../domain/inventory.mjs'
 import { validateProduct, isListed } from '../domain/catalog.mjs'
 import { requireThat } from '../domain/errors.mjs'
 import { str, num } from '../domain/validators.mjs'
@@ -52,12 +53,15 @@ export function createCatalog({ all, put, find, inventory }) {
         const old = body.sku ? find('variant', str(body.sku)) : null
         requireThat((old?.revision ?? 0) === body.revision, 'Reload the stock list and try again.', 409)
         if (old) requireThat(!stock(old).reserved, 'Wait for the open checkout to finish before editing this item.', 409)
+        const next = validateProduct(body)
+        if (old) requireThat(!changesOpenVariant(old, next.data, all('order')),
+          'An open paid order needs this exact item. Add a separate product for a different size or pack.', 409)
         const sku = old?.sku ?? ('SH-' + id().slice(0, 8).toUpperCase())
         return stock(put('variant', sku, {
           sku,
           revision: body.revision + 1,
           paused: old?.paused ?? false,
-          ...validateProduct(body),
+          ...next,
         }))
       },
     },

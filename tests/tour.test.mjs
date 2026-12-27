@@ -25,7 +25,14 @@ for(const html of [pages.admin,pages.shop]){
  for(const action of ['VERIFY_STOCK','PACK','REQUEST_PORTER','CONFIRM_PORTER','RIDER_CANCELLED','REQUEST_PORTER','CONFIRM_PORTER','PARCEL_COLLECTED','ARRIVED','DELIVER'])await offline('/staff/orders/DEMO-001/actions','POST',{action,payload:{confirmed:true}})
  assert.equal(demo.status,'delivered')
  begin('paint')
- for(const action of ['VERIFY_STOCK','PACK','READY','COLLECT'])await offline('/staff/orders/DEMO-001/actions','POST',{action,payload:{confirmed:true}})
+ assert.ok(pages.shop.includes('Order paint for shop pickup'))
+ assert.ok(!pages.admin.includes('money(l.price * l.qty)'))
+ assert.ok(pages.shop.includes('parent.begin(practice)'))
+ for(const action of ['VERIFY_STOCK','PACK','READY','COLLECT']){
+   await offline('/staff/orders/DEMO-001/actions','POST',{action,payload:{confirmed:true}})
+   if(action==='PACK')assert.match(promptBar.textContent,/ready for pickup/)
+   assert.doesNotMatch(promptBar.textContent,/Porter/)
+ }
  assert.equal(demo.status,'collected')
 })()`,ctx)
 })

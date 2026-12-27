@@ -15,7 +15,7 @@ export function orderCard(o, i) {
       <div class="stack tight">
         <h3>${safe(o.contact.name)} · ${safe(o.contact.phone)}</h3>
         <p>${safe(d ? [d.addressLine, d.locality, d.city, d.pin].join(', ') : o.pickupAddress)}</p>
-        ${o.lines.map(l => `<div><strong>${l.qty} × ${safe(l.name)}</strong> · ${money(l.price * l.qty)}
+        ${o.lines.map(l => `<div><strong>${l.qty} × ${safe(l.name)}</strong> · ${money(l.price == null ? null : l.price * l.qty)}
             <br><small>${safe(l.sku)} · ${safe(l.specs)}</small></div>`).join('')}
       </div>
       <div class="stack tight"><dl class="ledger">

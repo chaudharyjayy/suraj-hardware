@@ -18,9 +18,9 @@ export function openStore(file, key = randomBytes(32), changed = () => {}) {
   const settings = createSettings(docs)
   const catalog = createCatalog({ ...docs, inventory })
   const quotes = createQuotes({ ...docs, settings: settings.settings, inventory })
-  const orders = createOrders({ ...docs, quotes })
-  const threads = createThreads(docs)
   const audit = createAudit(docs)
+  const orders = createOrders({ ...docs, quotes, audit })
+  const threads = createThreads(docs)
   const router = createRouter([
     ...settings.routes,
     ...catalog.routes,

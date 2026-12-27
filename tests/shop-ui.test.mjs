@@ -32,3 +32,35 @@ order({id:'DEMO-0001',method:'delivery',paymentStatus:'paid',status:'rider_booke
 if(!content.innerHTML.includes('Simulated confirmation'))throw Error('Tracking missing')
 console.log('Template checks passed')
 `, context)
+context.api=async()=>({
+  quote:{id:'demo-quote'}, summaryRevision:'demo-revision', status:'eligible', method:'pickup', pickupAddress:'Current demo pickup',
+  lines:[{qty:1,sku:'SH-AACC',name:'Updated demo fitting',specs:'Updated demo thread',price:7}],
+  subtotalPaise:7,deliveryPaise:0,totalPaise:7
+})
+await vm.runInNewContext(`
+  mode='pickup'
+  review({}).then(()=>{
+    for(const expected of ['Updated demo fitting','Updated demo thread','Current demo pickup']){
+      if(!content.innerHTML.includes(expected))throw Error('Review is stale: '+expected)
+    }
+    if(content.innerHTML.includes('DEMO 002'))throw Error('Old basket label survived a new quote')
+  })
+`,context)
+vm.runInNewContext(`
+ mode='delivery'
+ order({id:'DEMO-0002',method:'pickup',paymentStatus:'paid',status:'packed',lines:[],history:[],deliveryPaise:0})
+ if(mode!=='delivery'||!content.innerHTML.includes('Shop pickup'))throw Error('Reading an older pickup changed basket delivery')
+`,context)
+
+context.FormData=class { *[Symbol.iterator](){yield ['name','Demo']} }
+context.api=async(path,method,data)=>{
+ if(path!=='/orders'||method!=='POST'||data.quoteId!=='demo-quote'||data.summaryRevision!=='demo-revision'){
+   throw Error('Checkout must submit the reviewed quote id and revision')
+ }
+ return {id:'DEMO-0003',method:'pickup',status:'new',totalPaise:7}
+}
+await vm.runInNewContext(`
+ send({id:'checkout'}).then(()=>{
+   if(lines().length||!content.innerHTML.includes('Simulate payment'))throw Error('Checkout did not reach payment')
+ })
+`,context)

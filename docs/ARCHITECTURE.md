@@ -26,6 +26,7 @@ src/
     audit.mjs        Recent activity log
   domain/          Pure rules with no database or HTTP access
     catalog.mjs      Product validation and publish gaps
+    inventory.mjs    Paid item identity and refund recount rules
     dispatch.mjs     Order state machine (actions, transition)
     validators.mjs   Text, quantity, PIN and address normalisation
     errors.mjs       HttpError, requireThat, statusOf
@@ -63,6 +64,7 @@ Server code is separated from browser code. `public/js/shop.js` is the storefron
 - All records live in one SQLite table `docs(kind, key, value)`. Each value is JSON sealed with AES-256-GCM; the `kind/key` pair is authenticated data. Kinds include `config`, `zone`, `variant`, `stockLog`, `quote`, `order`, `thread`, `booking`, `replay` and `audit`.
 - `src/store/index.mjs` owns all mutations. Route modules receive only the `docs` methods they need plus inventory or quote services.
 - Stock counts are never below zero. Open checkouts (`status: 'new'`) hold stock through `inventory.stock()`; payment success subtracts the units, failure or expiry releases the hold, and a refund restores only units that were not marked damaged.
+- A paid order locks its exact variant until handover or refund. Clearing stock leaves a draft. A refund preserves a blank count and flags a recount in the activity log.
 - Prices, delivery fees and totals are computed on the server in `quotes.mjs`, hashed into `summaryRevision`, and rechecked when the order is created.
 - Staff sessions live in memory; a restart signs staff out. Guest identity is a signed cookie.
 - Backups are SQLite snapshots taken at startup when due, daily and on clean shutdown. Seven local snapshots are kept.

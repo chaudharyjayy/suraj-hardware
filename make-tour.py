@@ -18,13 +18,12 @@ def page(admin):
     h=h.replace('</head>','<style>[data-do="logout"]{display:none!important}</style></head>')
     modules=['state','ui','order-actions','order-view','product-form','image'] if admin else ['state']
     js='\n'.join(module(m) for m in modules+[name])
-    js=js.replace("money(l.price*l.qty)","money(l.price)").replace("history.replaceState(null,'',location.pathname+location.search+(hash?'#'+hash:''))","return")
+    js=js.replace("history.replaceState(null,'',location.pathname+location.search+(hash?'#'+hash:''))","return")
     js=js.replace("Text autosaves in this tab until sign-out.","Practice only. Saving is disabled.").replace("sessionStorage.","sandboxStorage.").replace("localStorage.","sandboxStorage.")
     js=js.replace("Text saved in this tab. Reattach any photo before saving.","Practice only. Saving is disabled.")
     js=js.replace("case 'next':tourStep++;return tour()", """case 'next':
   if (tourStep===4) { parent.begin(practice);return }
   tourStep++;return tour()""")
-    js=js.replace('let cfg={},','let cfg={},')
     if admin:
         js=js.replace('location.hash.slice(1)','tabName')
         js+='''
@@ -64,7 +63,7 @@ const frame=document.querySelector('iframe'), promptBar=document.querySelector('
 const shop={pickupAddress:'DY Patil College Road, Pune 411047',demo:true}
 let demo,side='shop'
 const guide={
- paid:'Verify payment & stock, then mark packed.',packed:'Request Porter or mark the order ready for pickup.',
+ paid:'Verify payment & stock, then mark packed.',
  porter_pending:'Simulate confirmation. A request on its own is still pending.',
  rider_booked:'Try rider pickup or cancel and rebook.',rebook_needed:'Request Porter again. The customer has already paid.',
  in_transit:'Mark the rider’s arrival.',arrived:'Mark delivered to complete the order.',ready:'Confirm collection at the counter.',
@@ -73,6 +72,10 @@ const guide={
  delivery_failed:'Request a return.',return_pending:'Confirm return at the shop.',returned:'Check the stock and repack for a second attempt.'
 }
 function tip(){
+ if(demo&&side==='admin'){
+   if(demo.status==='paid'&&demo.verified){promptBar.textContent='Mark the order packed.';return}
+   if(demo.status==='packed'){promptBar.textContent=demo.method==='pickup'?'Mark ready for pickup. The customer collects the paint at the shop.':'Request a demo Porter rider, then confirm the booking.';return}
+ }
  promptBar.textContent=demo?(side==='admin'?guide[demo.status]||'Practice complete.':'Open Orders → DEMO-001 for the latest status. Choose Shopkeeper to update it.'):'Choose Start tour to practise a purchase. No data is saved.'
 }
 function begin(kind){

@@ -1,4 +1,5 @@
 // Order lifecycle: placement, simulated payment, expiry and staff actions.
+import { reconcileReturn } from '../domain/inventory.mjs'
 import { isListed } from '../domain/catalog.mjs'
 import { HttpError, requireThat } from '../domain/errors.mjs'
 import { str, num } from '../domain/validators.mjs'
@@ -10,7 +11,7 @@ const MAX_OPEN_ORDERS_PER_GUEST = 3
 const DISPATCH_SENSITIVE_ACTIONS = ['REQUEST_PORTER', 'CONFIRM_PORTER', 'SAVE_BOOKING', 'PARCEL_COLLECTED']
 const PORTER_PUBLIC_FIELDS = ['state', 'bookingRef', 'tracking', 'source', 'attempt', 'confirmedAt']
 
-export function createOrders({ get, all, put, find, quotes }) {
+export function createOrders({ get, all, put, find, quotes, audit }) {
   const { compute } = quotes
 
   function display(order, staff) {
@@ -145,11 +146,13 @@ export function createOrders({ get, all, put, find, quotes }) {
     if (next.paymentStatus === 'refunded' && order.paymentStatus === 'paid') {
       for (const line of order.lines) {
         const variant = find('variant', line.sku)
-        const restored = line.qty - num(next.damaged[line.sku], 0, line.qty)
-        variant.data.count += restored
+        const unavailable = num(next.damaged[line.sku], 0, line.qty)
+        const { count, restored, pendingRecount } = reconcileReturn(variant.data.count, line.qty, unavailable)
+        variant.data.count = count
+        if (pendingRecount) audit.record('system', 'Recount ' + line.sku + ' after refund', order.id)
         variant.revision++
         put('variant', line.sku, variant)
-        put('stockLog', id(), { at: nowIso(), sku: line.sku, orderId: order.id, restored, reason: 'refund reconciliation' })
+        put('stockLog', id(), { at: nowIso(), sku: line.sku, orderId: order.id, restored, pendingRecount, reason: 'refund reconciliation' })
       }
     }
     return display(update(next, body.action), true)
