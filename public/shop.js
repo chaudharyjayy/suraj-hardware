@@ -100,8 +100,8 @@ function row(sku,qty){
     ${!p?.purchasable?'<p class="bad">Unavailable. Remove to continue.</p>':p.fulfilment==='pickup'?'<p class="bad">Pickup only. This item cannot travel by courier.</p>':''}
     <div class="bar"><div class="stepper">${btn('less','<span aria-label="Decrease quantity">−</span>','',sku)}${qty}${btn('more','<span aria-label="Increase quantity">+</span>','',sku)}</div>${btn('remove','Remove','link',sku)}</div></div>`
 }
-function totals(sub,fee,total){
- return `<div class="totals"><div>Products <b>${money(sub)}</b></div><div>${mode==='delivery'?'Local delivery':'Shop pickup'} <b>${fee==null?'Check address':fee===0?'Free':money(fee)}</b></div>${total!=null?'<div>Total to shop <b>'+money(total)+'</b></div>':''}</div>`
+function totals(sub,fee,total,method=mode){
+ return `<div class="totals"><div>Products <b>${money(sub)}</b></div><div>${method==='delivery'?'Local delivery':'Shop pickup'} <b>${fee==null?'Check address':fee===0?'Free':money(fee)}</b></div>${total!=null?'<div>Total to shop <b>'+money(total)+'</b></div>':''}</div>`
 }
 function basket(){
   const items=lines(),blocked=items.some(l=>bySku(l.sku)?.fulfilment==='pickup'),invalid=items.some(l=>!bySku(l.sku)?.purchasable)
@@ -122,9 +122,15 @@ async function review(data){
   if(mode==='delivery'){pin=data.pin;destination={addressLine:data.addressLine,locality:data.locality,city:data.city};zone=undefined}
   quote=await api('/quote','POST',{method:mode,pin,destination:mode==='delivery'?destination:{},lines:lines()})
   if(quote.status!=='eligible')throw Error(({out_of_zone:'We don’t deliver to that area. Check the address or choose free pickup.',pickup_only:'This basket requires pickup. Remove restricted items for delivery.',address_required:'Enter your full delivery address.'})[quote.status]||'Check the items in your basket.')
-  show('review','Review test order',`<p>${mode==='pickup'?'Pickup · '+esc(cfg.pickupAddress):'Delivery · '+esc([destination.addressLine,destination.locality,destination.city,pin].join(', '))}</p>
-    ${lines().map(l=>'<div>'+l.qty+' × '+esc(bySku(l.sku).name)+'</div>').join('')}
-    ${totals(quote.subtotalPaise,quote.deliveryPaise,quote.totalPaise)}
+  const d=quote.destination
+  const changed=quote.lines.some(line=>{
+    const product=bySku(line.sku)
+    return !product||product.name!==line.name||details(product)!==line.specs||product.price!==line.price
+  })
+  show('review','Review test order',`<p>${quote.method==='pickup'?'Pickup · '+esc(quote.pickupAddress):'Delivery · '+esc([d.addressLine,d.locality,d.city,d.pin].join(', '))}</p>
+    ${changed?'<p class="bad">The shop updated an item. Check its size, pack and price before continuing.</p>':''}
+    ${quote.lines.map(l=>'<div>'+l.qty+' × '+esc(l.name)+' · '+money(l.price)+' each<small>'+esc(l.specs)+'</small></div>').join('')}
+    ${totals(quote.subtotalPaise,quote.deliveryPaise,quote.totalPaise,quote.method)}
     <form id="checkout"><small>Private test only. Use fictional contact details. No real charge or trip.</small>
     ${input('name','Name',contact.name)}${input('phone','Mobile',contact.phone,phone)}
     ${submit('Place test order · '+money(quote.totalPaise))}</form>
@@ -151,7 +157,6 @@ async function orders(){
 function order(o){
  selected=o.id
  latestStatus=o.customerUpdate
- mode=o.method
  const p=o.porter
  const active=['rider_booked','in_transit','arrived','delivered'].includes(o.status)
  const tracking=p?.tracking||''
@@ -164,7 +169,7 @@ function order(o){
   <div>${esc(label(o.method))} · Payment ${esc(o.paymentStatus)}</div>
   ${o.method==='pickup'?'<p>'+esc(o.pickupAddress||cfg.pickupAddress)+'</p>':'<p>Delivery is included. Nothing to pay the rider.</p>'}
   ${o.lines.map(l=>'<div>'+l.qty+' × '+esc(l.name)+'<small>'+esc(l.specs)+'</small></div>').join('')}
-  ${totals(o.subtotalPaise,o.deliveryPaise,o.totalPaise)}
+  ${totals(o.subtotalPaise,o.deliveryPaise,o.totalPaise,o.method)}
   ${o.status==='new'?btn('payment','Continue to test payment','strong',o.id):''}
   <details><summary>Order history</summary>${o.history.map(h=>'<p>'+esc(label(h.status))+' · '+when(h.occurredAt)+'</p>').join('')}</details>
   ${btn('order','Refresh status','',o.id)}${btn('messages','Ask about this order','',o.id)}${btn('orders','All orders','link')}`)
