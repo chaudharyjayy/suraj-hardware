@@ -20,6 +20,7 @@ def page(admin):
     js='\n'.join(module(m) for m in modules+[name])
     js=js.replace("history.replaceState(null,'',location.pathname+location.search+(hash?'#'+hash:''))","return")
     if not admin:
+        js=js.replace("Guest orders are saved on this browser only.","Practice orders disappear when you reload or restart the tour.")
         js=js.replace("Price not set","Illustrative ₹100 · not a real price")
         js=js.replace("Check the item price, delivery fee and total. For a live delivery the shop shares your address with the courier.","Illustrative only: item ₹100 + delivery ₹40 = ₹140. In a live delivery, the shop shares your address with the courier.")
     js=js.replace("Text autosaves in this tab until sign-out.","Practice only. Saving is disabled.").replace("sessionStorage.","sandboxStorage.").replace("localStorage.","sandboxStorage.")

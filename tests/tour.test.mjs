@@ -36,6 +36,8 @@ for(const html of [pages.admin,pages.shop]){
  assert.match(demo.lines[0].name,/Paint brush/)
  assert.doesNotMatch(pages.shop,/Free shop pickup|data-act="pickup"/i)
  assert.ok(pages.shop.includes('parent.begin(practice)'))
+ assert.ok(pages.shop.includes('Practice orders disappear when you reload or restart the tour.'))
+ assert.doesNotMatch(pages.shop,/Guest orders are saved on this browser only/)
  for(const action of ['VERIFY_STOCK','PACK','REQUEST_PORTER','CONFIRM_PORTER','PARCEL_COLLECTED','ARRIVED','DELIVER']){
    await offline('/staff/orders/DEMO-001/actions','POST',{action,payload:{confirmed:true}})
    if(action==='PACK')assert.match(promptBar.textContent,/Porter/)
