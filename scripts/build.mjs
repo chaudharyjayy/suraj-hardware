@@ -13,3 +13,4 @@ writeFileSync('dist/_headers', (['/','/index.html','/admin','/admin/','/admin.ht
   path => path+'\n  Content-Security-Policy: '+policy+'\n').join('')) +
   '/*\n  X-Robots-Tag: noindex, nofollow\n')
 console.log('Built storefront, staff desk and isolated walkthrough.')
+if (/^[a-f0-9]{40}$/.test(process.env.COMMIT_REF || '')) writeFileSync('dist/build.txt',process.env.COMMIT_REF+'\n')

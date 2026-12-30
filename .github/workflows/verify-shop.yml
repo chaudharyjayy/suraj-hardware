@@ -1,0 +1,45 @@
+name: Verify Netlify shop
+on:
+  push:
+    branches: [main, review/freebuff-fixes]
+permissions: {}
+jobs:
+  deployed-pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Wait for the exact deploy and verify public pages
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict'
+          const origin = process.env.GITHUB_REF_NAME === 'main'
+            ? 'https://suraj-hardware.netlify.app'
+            : 'https://deploy-preview-2--suraj-hardware.netlify.app'
+          async function read(path, expected=200) {
+            const res = await fetch(origin+path, {signal:AbortSignal.timeout(8000),cache:'no-store'})
+            assert.equal(new URL(res.url).origin,origin)
+            assert.equal(res.status,expected,path+' HTTP '+res.status)
+            return res.text()
+          }
+          for(let n=1;n<=30;n++){
+            try {
+              if((await read('/build.txt')).trim()===process.env.GITHUB_SHA)break
+            } catch {}
+            if(n===30)throw Error('This commit was not served by Netlify in time')
+            await new Promise(r=>setTimeout(r,8000))
+          }
+          console.log('Verified deployment revision')
+          const home=await read('/')
+          assert(home.includes('/js/shop.js') && home.includes('width=device-width'))
+          assert(!/Shopkeeper|switchView|href="\/admin|<iframe/i.test(home))
+          assert((await read('/js/shop.js')).includes('Start tour'))
+          assert((await read('/admin')).includes('/js/admin.js'))
+          assert((await read('/js/admin.js')).includes('/staff/session'))
+          console.log('Separate customer shop and owner desk')
+          assert(JSON.parse(await read('/api/config')).demo)
+          assert(Array.isArray(JSON.parse(await read('/api/products')).products))
+          assert.equal(JSON.parse(await read('/api/staff/session')).authenticated,false)
+          await read('/api/staff/orders',401)
+          console.log('Public API and staff gate verified')
+          JS
