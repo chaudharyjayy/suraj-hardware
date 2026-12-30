@@ -148,6 +148,14 @@ export function createHandler({ config, store, cache, sessions, limiter, sign, v
         requireThat(session, 'Sign in to the shop desk.', 401)
         if (write) requireThat(req.headers['x-csrf-token'] === session.csrf, 'Refresh the staff page.', 403)
 
+        if (path === '/staff/product-suggestions' && method === 'POST') {
+          requireThat(config.suggest, 'Suggestions unavailable.', 503)
+          limiter('product-suggestions', 5)
+          const {note} = await readJsonBody(req, 2000)
+          const result = await config.suggest(note)
+          store.audit(actor, 'Requested product label suggestions')
+          return json(result)
+        }
         if (method === 'DELETE' && path === '/staff/session') {
           store.audit(actor, 'Signed out')
           sessions.remove(sid)

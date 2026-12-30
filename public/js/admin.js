@@ -151,7 +151,13 @@ function productRow(r, i) {
 function editor(i) {
   const r = records[i], draft = i === '' ? getDraft() : null, p = r?.data || draft || {}
   photo = p.photo || ''
-  modal(r ? 'Edit product' : 'Add product', productForm(r, draft, p, photo), 'product', 'Save draft', i)
+  const helper = suggestionsEnabled && !r ? `<details class="stage">
+    <summary>Read a product label with Gemini</summary>
+    <label>Product label only<textarea id="product-note" rows="3" maxlength="400"></textarea></label>
+    <small>Only this text will be sent to Google. Leave out personal details. Nothing is applied automatically.</small>
+    <button type="button" data-do="suggest">Suggest details</button>
+    <div id="suggestions" class="stack" aria-live="polite"></div></details>` : ''
+  modal(r ? 'Edit product' : 'Add product', helper + productForm(r, draft, p, photo), 'product', 'Save draft', i)
   const form = sheet.querySelector('form')
   form.addEventListener('change', () => editorState(form))
   form.addEventListener('invalid', e => { const stage = e.target.closest('details'); if (stage) stage.open = true }, true)
@@ -369,6 +375,37 @@ document.addEventListener('click', async e => {
         break
       case 'guide': modal('Shop guide', guide); break
       case 'refresh': await render(); break
+      case 'suggest': {
+        const target = $('#suggestions'), form = b.form
+        if (!target || !form || !suggestionsEnabled) break
+        b.disabled = true
+        target.textContent = 'Reading the label…'
+        try {
+          const {suggestions} = await api('/staff/product-suggestions','POST',{note:$('#product-note').value})
+          if (!target.isConnected) break
+          target.textContent = 'Choose the details you want to use. Check them before saving.'
+          const labels = {name:'Name', specification:'Specification', diameter:'Diameter', thread:'Thread', unit:'Unit', pack:'Pack'}
+          for (const [key,label] of Object.entries(labels)) {
+            const input = form.elements.namedItem(key)
+            if (!input || input.value || !suggestions[key]) continue
+            const use = document.createElement('button')
+            use.type = 'button'
+            use.textContent = 'Use ' + label.toLowerCase() + ' · ' + suggestions[key]
+            use.addEventListener('click', () => {
+              if (!input.value) {
+                input.value = suggestions[key]
+                input.dispatchEvent(new Event('input',{bubbles:true}))
+                input.dispatchEvent(new Event('change',{bubbles:true}))
+              }
+              use.remove()
+            })
+            target.append(use)
+          }
+          if (!target.childElementCount) target.textContent = 'No new details found. Leave anything uncertain blank.'
+        } catch (err) { target.textContent = err.message }
+        finally { b.disabled = false }
+        break
+      }
       case 'add': editor(''); break
       case 'edit': editor(i); break
       case 'pause': case 'count': stockChange(i, action === 'count'); break

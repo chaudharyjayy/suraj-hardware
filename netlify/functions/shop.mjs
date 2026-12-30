@@ -1,3 +1,5 @@
+import { suggestProduct, suggestionsEnabled } from '../../src/infra/suggestions.mjs'
+import { reportingEnabled, syncReports } from '../../src/infra/reports.mjs'
 import { EventEmitter } from 'node:events'
 import { createHandler } from '../../src/server/handler.mjs'
 import { createRateLimiter } from '../../src/server/request.mjs'
@@ -31,10 +33,10 @@ function offline(request, path) {
 }
 
 export default async function shop(request,context) {
-  return serve(request,{...process.env,URL:process.env.URL || context?.site?.url},fetch)
+  return serve(request,{...process.env,URL:process.env.URL || context?.site?.url},fetch,context)
 }
 
-export async function serve(request,env,fetcher) {
+export async function serve(request,env,fetcher,context) {
   const url = new URL(request.url)
   if (url.protocol!=='https:' || !url.pathname.startsWith('/api/')) {
     return unavailable('Use the main shop address.',403)
@@ -105,7 +107,8 @@ export async function serve(request,env,fetcher) {
       return new Response(null,{status:303,headers})
     }
     const handler=createHandler({
-      config:{tls:true,siteOrigin:env.URL,googleCustomer,googleStaff,customers}, store,
+      config:{tls:true,siteOrigin:env.URL,googleCustomer,googleStaff,customers,
+        suggest:suggestionsEnabled(env) ? note=>suggestProduct(note,env,fetcher) : null}, store,
       sessions, cache, limiter, ...auth, log:entry=>console.log(JSON.stringify(entry)),
     })
     const req=Object.assign(chunks,{
@@ -130,8 +133,15 @@ export async function serve(request,env,fetcher) {
     await handler.handle(req,res)
     if(!result || result.status>=500)return unavailable('The shop is temporarily unavailable.')
     const next=snapshot()
-    if(JSON.stringify(next)!==before && !await db.save(revision,next)){
-      return unavailable('Shop data changed. Refresh and check before continuing.',409)
+    if (JSON.stringify(next) !== before) {
+      if (!await db.save(revision,next)) return unavailable('Shop data changed. Refresh and check before continuing.',409)
+      const reportRows = entries => JSON.stringify(entries.filter(([key])=>/^(order|variant)\//.test(key)))
+      if (context?.waitUntil && reportingEnabled(env) && reportRows(state.entries)!==reportRows(next.entries)) {
+        // A reporting outage must not cause a second checkout.
+        try {
+          context.waitUntil(syncReports(env,db,fetcher).catch(()=>console.warn('Private report sync deferred')))
+        } catch { console.warn('Private report sync deferred') }
+      }
     }
     return result
   } catch (error) {

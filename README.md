@@ -1,6 +1,6 @@
 # Suraj Hardware | private checkout preview
 
-This is a local test shop for paint, plumbing and electrical supplies in Pune. It starts with an empty catalogue. The source is public. Orders, messages and stock stay on the computer running the app. Payments and Porter events are simulations.
+This is a local test shop for paint, plumbing and electrical supplies in Pune. It starts with an empty catalogue. The source is public. The local version keeps its data on the shop computer. The hosted test version uses Supabase and can mirror a limited set of fields to a private Google Sheet. Payments and Porter events are simulations.
 
 See [Netlify and Supabase test hosting](docs/NETLIFY.md) for the separate hosted preview. Customer checkout is delivery only. The rider collects the parcel from the shop.
 
@@ -12,7 +12,7 @@ The rehearsal keeps one practice order in memory. Product prices, actual destina
 
 ## Run the complete preview
 
-Use Node.js 24.8 or newer with built-in SQLite and Argon2 support. Developed with Node 24.24. No npm installation required. Clone this repository into a new folder. On Mac open **Start.command** or run the following in that folder.
+Use Node.js 24.8 or newer with built-in SQLite and Argon2 support. Developed with Node 24.24. Run npm install for the optional hosted Sheets integration. Clone this repository into a new folder. On Mac open **Start.command** or run the following in that folder.
 
 ```sh
 node start.mjs
@@ -36,7 +36,7 @@ node start.mjs
 
 ## Security and operations in this version
 
-- A loopback listener, restricted Host and Origin checks, signed guest cookie, staff session gate, staff CSRF token, HttpOnly SameSite Strict cookies, strict content policy, generic login failures, login and per-session limits, bounded payloads, timeouts and concurrency limits. Options for admin and guest only. No public registration or password-reset route. Staff sessions live in memory and expire on restart or after eight hours.
+- A loopback listener, restricted Host and Origin checks, signed guest cookie, staff session gate, staff CSRF token, HttpOnly SameSite Strict cookies, strict content policy, generic login failures, login and per-session limits, bounded payloads, timeouts and concurrency limits. The local server supports password-based owner sign-in and guests. Hosted Google sign-in is configured separately. Staff sessions live in memory and expire on restart or after eight hours.
 - Default transport is local HTTP. For local TLS supply your own trusted certificate and key for 127.0.0.1 in .local/localhost.crt and .local/localhost.key and start with LOCAL_TLS=1. Cookies then use Secure. This switch requires local verification with your certificate.
 - The shop never fetches customer-supplied URLs. Manual tracking accepts an HTTPS link that opens when a customer clicks it. Check links before recording them. WhatsApp opens only by customer choice if the owner supplies a number. Uploads are resized in the browser with WebP or JPEG output. The server checks size, declared format and file signatures. Full server-side image decoding and moderation are pending.
 - The owner password is hashed with Argon2id. SQLite document values are encrypted with AES-256-GCM. File metadata, record kinds and keys are visible. The local key stored beside the database needs separate protection. Anyone with both can read the data. Use disk encryption and an external secret manager before public use. Only test data belongs here.

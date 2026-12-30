@@ -20,3 +20,13 @@ Use a dedicated test project. The online preview starts separately from local da
 ## Scope
 
 This is a low-volume test adapter. Each request loads one encrypted Supabase snapshot. A write updates it only if its revision still matches. A conflict returns 409 and requires a refresh. Owner sessions persist in the encrypted snapshot. Expiry is checked on requests. Rate limits and timing samples are local to each warm function. The online preview has no scheduled local backups. Keep the dataset small and use compressed test photos. The encrypted snapshot has a 16 MB guard. Replays and logs accumulate. Before real traffic, move to row-level transactions, dedicated photo storage, shared limits, retention and tested backups. No live payment or courier credentials belong here.
+
+## Private shop reports
+
+Supabase remains authoritative. Use a dedicated Google service account with the Sheets API and editor access only to the shop report. Configure SHOP_SHEET_ID, GOOGLE_SERVICE_ACCOUNT_EMAIL and GOOGLE_PRIVATE_KEY as server settings in production. Keep the file restricted. Sign-in does not request customer Drive permissions.
+
+The three report tabs are Summary, Orders and Stock. Keep their first rows. The sync replaces the remaining values in columns A:B, A:H and A:G respectively. Use a separate tab for notes. It runs in the background after a committed inventory or order change, with an hourly refresh for missed updates. Overlapping writes may briefly show an older report. Check the source revision and last refresh. Payment totals reflect test data. No names of customers, addresses, phone numbers, private messages or access tokens are exported.
+
+## Optional Gemini suggestions
+
+Enable SHOP_GEMINI_ENABLED=true and set GEMINI_API_KEY only after confirming the project's billing and quotas. Set a low provider quota. Stock → Add product allows the owner to send up to 400 characters of product label text. Each click can call Gemini 3.1 Flash-Lite once. A warm function limits requests to five per minute. This is not a global cost cap. Never paste personal or confidential data. The app only offers exact parts of the submitted label, requires a click per field and never assigns price, quantity on hand, approval or publication status.
