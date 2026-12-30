@@ -36,6 +36,7 @@ document.addEventListener('click',e=>{
 })'''
     shared='const esc ='+read('js/common.js').split('export const esc =',1)[1].replace('export const','const')
     init="""
+const googleSignInButton=()=>'',setupGoogleSignIn=()=>{}
 const sandboxStorage={getItem(){return null},setItem(){},removeItem(){}}
 const api=(...a)=>parent.offline(...a)
 document.addEventListener('click',e=>{const l=e.target.closest('[data-go]');if(l){e.preventDefault();parent.switchView(l.dataset.go)}})

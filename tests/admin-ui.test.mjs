@@ -29,7 +29,7 @@ try{
   // temporary entry module so Node can run the same code against a real server.
   const source=wd+'/public/js/'
   const rewrite=text=>text.replace(/from '\.\/([\w-]+)\.js'/g,"from './$1.mjs'")
-  for(const name of ['common','state','ui','order-actions','order-view','product-form','image']){
+  for(const name of ['common','google','state','ui','order-actions','order-view','product-form','image']){
     writeFileSync(dir+'/'+name+'.mjs',rewrite(readFileSync(source+name+'.js','utf8')))
   }
   let js=rewrite(readFileSync(source+'admin.js','utf8'))

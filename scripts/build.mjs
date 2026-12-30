@@ -14,3 +14,7 @@ writeFileSync('dist/_headers', (['/','/index.html','/admin','/admin/','/admin.ht
   '/*\n  X-Robots-Tag: noindex, nofollow\n')
 console.log('Built storefront, staff desk and isolated walkthrough.')
 if (/^[a-f0-9]{40}$/.test(process.env.COMMIT_REF || '')) writeFileSync('dist/build.txt',process.env.COMMIT_REF+'\n')
+// Check the existing deployed candidate before promoting PR #2.
+if (process.env.CONTEXT === 'deploy-preview' && process.env.REVIEW_ID === '2') {
+  execFileSync(process.execPath, ['scripts/verify-shop.mjs','--review'], {stdio:'inherit'})
+}

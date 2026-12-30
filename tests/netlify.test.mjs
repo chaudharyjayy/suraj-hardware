@@ -28,7 +28,7 @@ test('Netlify adapter retains the owner session, checkout and booking across cal
   await vault(dir)
   const password=readFileSync(join(dir,'staff.txt'),'utf8').match(/Password\s+(\S+)/)[1]
   const env={
-    SHOP_MODE:'connected',URL:origin,SHOP_VAULT_KEY:randomBytes(32).toString('hex'),
+    SHOP_MODE:'connected',SHOP_ALLOW_PASSWORD:'true',URL:origin,SHOP_VAULT_KEY:randomBytes(32).toString('hex'),
     SHOP_OWNER_HASH:readFileSync(join(dir,'owner.json'),'utf8'),
     SUPABASE_URL:'https://fixture.supabase.co',SUPABASE_SECRET_KEY:'sb_secret_fixture',
   }

@@ -4,7 +4,10 @@ import { createRateLimiter } from '../../src/server/request.mjs'
 import { composeStore } from '../../src/store/compose.mjs'
 import { createSessions } from '../../src/infra/sessions.mjs'
 import { createSettings } from '../../src/store/settings.mjs'
-import { credentials } from '../../src/infra/vault.mjs'
+import { startGoogle, finishGoogle, googleEnabled, clearGoogleCookie } from '../../src/infra/google.mjs'
+import { statusOf } from '../../src/domain/errors.mjs'
+import { id } from '../../src/shared/ids.mjs'
+import { credentials, sessionSigner } from '../../src/infra/vault.mjs'
 import { database, previewDocs } from '../../src/infra/preview-state.mjs'
 import { LIMITS } from '../../config/limits.mjs'
 
@@ -39,7 +42,26 @@ export async function serve(request,env,fetcher) {
   if (env.SHOP_MODE !== 'connected' || url.origin !== env.URL) return offline(request,url.pathname)
   try {
     const db = database(env,fetcher)
-    const auth = credentials(db.key,JSON.parse(env.SHOP_OWNER_HASH))
+    const googleCustomer = googleEnabled(env)
+    const googleStaff = googleEnabled(env, 'staff')
+    const auth = !googleCustomer && env.SHOP_ALLOW_PASSWORD === 'true'
+      ? credentials(db.key, JSON.parse(env.SHOP_OWNER_HASH))
+      : { sign: sessionSigner(db.key) }
+    if (url.pathname === '/api/auth/google/start') {
+      limiter('google', LIMITS.rate.loginMax)
+      return startGoogle(request, env, db.key)
+    }
+    let login
+    if (url.pathname === '/api/auth/google/callback') {
+      try {
+        login = await finishGoogle(request, env, db.key, fetcher)
+      } catch {
+        return new Response(null,{status:303,headers:{
+          location:'/?signin=failed','cache-control':'no-store','referrer-policy':'no-referrer',
+          'set-cookie':clearGoogleCookie,
+        }})
+      }
+    }
     const chunks=[]
     let size=0
     for await (const bytes of request.body || []) {
@@ -50,13 +72,41 @@ export async function serve(request,env,fetcher) {
     const {revision,state}=await db.read()
     const docs=previewDocs(state.entries)
     const devices=new Map(state.sessions)
+    const customers=new Map(state.customers || [])
     const store=composeStore(docs)
+    const sessions=createSessions({sessions:devices})
     // A first read can hydrate the blank catalogue without competing with another read.
-    const snapshot=()=>({entries:docs.entries(),sessions:[...devices]})
+    const snapshot=()=>({entries:docs.entries(),sessions:[...devices],customers:[...customers]})
     const before=JSON.stringify(snapshot())
+    for (const [sid,c] of customers) if (c.expires <= Date.now() || !googleCustomer) customers.delete(sid)
+    for (const [sid,device] of devices) {
+      if (device.googleId ? (!googleStaff || device.googleId !== env.SHOP_OWNER_GOOGLE_ID) : !auth.verify) sessions.remove(sid)
+    }
+    if (login) {
+      sessions.prune()
+      const headers=new Headers({'cache-control':'no-store','referrer-policy':'no-referrer'})
+      headers.append('set-cookie',clearGoogleCookie)
+      const add=(name,value,path)=>headers.append('set-cookie',
+        name+'='+value+'; HttpOnly; Secure; SameSite=Strict; Path='+path+'; Max-Age='+LIMITS.session.cookieSeconds)
+      if (login.role === 'staff') {
+        if (!googleStaff || login.userId !== env.SHOP_OWNER_GOOGLE_ID) return unavailable('Unable to sign in.',403)
+        const {sid,device}=sessions.create(request.headers.get('user-agent'))
+        device.googleId=login.userId
+        store.audit('owner','Signed in with Google',device.id.slice(0,8))
+        add('staffSid',sid,'/api/staff')
+        headers.set('location','/admin')
+      } else {
+        const sid=id()
+        customers.set(sid,{subject:'account:'+auth.sign('customer/'+login.userId),expires:Date.now()+LIMITS.session.ttlMs})
+        add('customerSid',sid,'/api')
+        headers.set('location','/#orders')
+      }
+      if (!await db.save(revision,snapshot())) return unavailable('Please sign in again.',409)
+      return new Response(null,{status:303,headers})
+    }
     const handler=createHandler({
-      config:{tls:true,siteOrigin:env.URL}, store,
-      sessions:createSessions({sessions:devices}), cache, limiter, ...auth, log:entry=>console.log(JSON.stringify(entry)),
+      config:{tls:true,siteOrigin:env.URL,googleCustomer,googleStaff,customers}, store,
+      sessions, cache, limiter, ...auth, log:entry=>console.log(JSON.stringify(entry)),
     })
     const req=Object.assign(chunks,{
       method:request.method,url:url.pathname+url.search,headers:{...Object.fromEntries(request.headers),host:url.host},
@@ -84,7 +134,9 @@ export async function serve(request,env,fetcher) {
       return unavailable('Shop data changed. Refresh and check before continuing.',409)
     }
     return result
-  } catch {
+  } catch (error) {
+    const status=statusOf(error)
+    if(status<500) return unavailable('Unable to complete this request.',status)
     return unavailable('The shop is temporarily unavailable. Please retry.')
   }
 }

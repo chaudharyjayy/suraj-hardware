@@ -46,6 +46,9 @@ export function credentials(key,owner){
     const result=await passwordHash(valid?password:'',Buffer.from(owner.salt,'hex'))
     return timingSafeEqual(result,Buffer.from(owner.hash,'hex'))&&valid&&name==='owner'
   }
-  const sign=data=>createHmac('sha256',key).update('shop-session:'+data).digest('hex')
+  const sign=sessionSigner(key)
   return {verify,sign,key}
+}
+export function sessionSigner(key){
+  return data=>createHmac('sha256',key).update('shop-session:'+data).digest('hex')
 }

@@ -107,10 +107,22 @@ export function createHandler({ config, store, cache, sessions, limiter, sign, v
       const sid = jar.staffSid
       const session = sessions.get(sid)
 
+      const customer = config.customers?.get(jar.customerSid)
+      const signedIn = Boolean(customer && customer.expires > Date.now() && config.googleCustomer)
+      const identity = !staff && signedIn ? customer.subject : guest
+      if (path === '/auth/logout' && method === 'POST') {
+        config.customers?.delete(jar.customerSid)
+        setCookie('customerSid', '', '/api', 0)
+        return json({ signedIn: false })
+      }
+
       if (path === '/staff/session') {
         route = 'session'
-        if (!write) return json({ authenticated: Boolean(session), csrfToken: session?.csrf })
+        if (!write) return json({ authenticated: Boolean(session), csrfToken: session?.csrf,
+          configured: Boolean(verify || config.googleStaff), googleEnabled: Boolean(config.googleStaff),
+          suggestionsEnabled: Boolean(session && config.suggest) })
         if (method === 'POST') {
+          requireThat(verify && !config.googleStaff, 'Password sign-in unavailable.', 403)
           limiter('login', LIMITS.rate.loginMax)
           requireThat(checking < LIMITS.rate.loginConcurrency, 'Please try again shortly.', 429)
           const body = await readJsonBody(req)
@@ -173,12 +185,18 @@ export function createHandler({ config, store, cache, sessions, limiter, sign, v
         }
       }
 
+      if (config.siteOrigin && write && !staff) {
+        requireThat(config.googleStaff || verify,'Ordering is not available yet.',503)
+      }
       const body = write ? await readJsonBody(req) : {}
       const replayKey = write ? req.headers['idempotency-key'] : null
       if (write) requireThat(typeof replayKey === 'string' && /^[\w-]{12,96}$/.test(replayKey), 'Missing request reference.')
 
-      const run = () => store.call(method, path, body, guest, staff, replayKey, actor)
+      const run = () => store.call(method, path, body, identity, staff, replayKey, actor)
       const result = !write && path === '/products' ? await cache.get('catalog', async () => run()) : run()
+      if (!write && path === '/config' && config.siteOrigin) {
+        return json({ ...result, signedIn, googleEnabled: Boolean(config.googleCustomer), orderingEnabled: Boolean(config.googleStaff || verify) })
+      }
       if (write && path !== '/quote') cache.clear()
       if (!write && path.startsWith('/photo/')) {
         const [meta, base64] = result.split(',')

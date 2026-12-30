@@ -1,3 +1,4 @@
+import { googleSignInButton, setupGoogleSignIn } from './google.js'
 import { api, esc, money, label } from './common.js'
 import { clearSession, loadSession, saveSession } from './state.js'
 import { area, badge, btn, check, field, icon, issue, number, paise, priceField, safe, select, when } from './ui.js'
@@ -41,10 +42,11 @@ function modal(title, content, action = '', submit = '', i = '', extra = '', css
   sheet.showModal()
   sheet.scrollTop = 0
 }
-let configured=false
+let configured=false,googleStaff=false,suggestionsEnabled=false
+setupGoogleSignIn()
 function login() {
-  if (!configured) {
-    desk.innerHTML = '<section class="panel stack"><div class="eyebrow">Staff access</div><h1>Shop desk</h1><p>Owner sign-in is being set up. Stock and orders are locked.</p><a href="/admin">Check again</a></section>'
+  if (!configured || googleStaff) {
+    desk.innerHTML = '<section class="panel stack"><div class="eyebrow">Staff access</div><h1>Shop desk</h1><p>Only the approved shop owner can manage stock and orders.</p>'+googleSignInButton('staff',googleStaff)+(googleStaff?'':'<small>Sign-in is being set up.</small><a href="/admin">Check again</a>')+'</section>'
     return
   }
   desk.innerHTML = `<div class="columns login">
@@ -393,6 +395,8 @@ document.addEventListener('click', async e => {
 window.addEventListener('hashchange', render)
 api('/staff/session').then(session => {
   configured = session.configured !== false
+  googleStaff = session.googleEnabled === true
+  suggestionsEnabled = session.suggestionsEnabled === true
   staff = session.authenticated
   return render()
 }).catch(error => { login(); problem(error) })

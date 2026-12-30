@@ -1,3 +1,4 @@
+import { googleSignInButton, setupGoogleSignIn } from './google.js'
 import {api,esc,money,label} from './common.js'
 import {createStore,loadLocal,saveLocal} from './state.js'
 const $ = id => document.getElementById(id)
@@ -51,6 +52,7 @@ function home(){
   main.innerHTML=`<div class="local"><button type="button" data-act="contact">${icon('pin')}${esc(cfg.pickupAddress||'Confirm shop address')}</button>
    ${btn('pin',pin?'PIN '+esc(pin):'Check PIN','link')}</div>
   ${cfg.orderingEnabled===false?'<p class="empty" role="status">Online ordering is coming soon. Browse the departments or try a practice order with Start tour.</p>':''}
+  ${cfg.signedIn?btn('signout','Sign out','link'):cfg.googleEnabled?googleSignInButton('customer',true):''}
   <section class="welcome">
    <div><h1>What do you need today<span>?</span></h1>
     <form id="find" role="search">${icon('search')}<input type="search" aria-label="Search products" placeholder="Search items or sizes" maxlength="120" value="${esc(query)}"><button class="strong">Search</button></form>
@@ -153,7 +155,7 @@ async function pay(id,success){
 async function orders(){
  const {orders}=await api('/orders')
  orders.sort((a,b)=>b.createdAt.localeCompare(a.createdAt))
- show('orders','Your orders',`<small>Test orders on this browser only.</small>${orders.map(o=>btn('order',`${esc(o.id)} · ${money(o.totalPaise)}<small>${when(o.createdAt)} · ${esc(label(o.status))}</small>`,'left',o.id)).join('')||'<p>No orders yet.</p>'+btn('close','Browse the shop','strong')}${btn('orders','Refresh','link')}`)
+ show('orders','Your orders',`<small>${cfg.signedIn?'Orders placed with your Google account.':'Guest orders are saved on this browser only.'}</small>${cfg.googleEnabled&&!cfg.signedIn?googleSignInButton('customer',true):''}${orders.map(o=>btn('order',`${esc(o.id)} · ${money(o.totalPaise)}<small>${when(o.createdAt)} · ${esc(label(o.status))}</small>`,'left',o.id)).join('')||'<p>No orders yet.</p>'+btn('close','Browse the shop','strong')}${btn('orders','Refresh','link')}`)
 }
 function order(o){
  selected=o.id
@@ -198,7 +200,7 @@ function thread(t){
 function info(contact){
  show('info',contact?'Contact the shop':'Shop information',contact?
    `<strong>Suraj Hardware</strong><div>${esc(cfg.pickupAddress)}</div><div>${esc(cfg.pickupHours||'Shop hours awaiting confirmation')}</div><div>${esc(cfg.shopContact||'Phone awaiting confirmation')}</div>${wa()}${btn('messages','Message the shop','strong')}`:
-   ['Delivery','Returns','Privacy'].map((p,i)=>`<section><h3>${p}</h3><p>${['We offer local delivery only. Availability depends on the items, address and PIN. Pay the shop once including delivery.','If the shop can’t fulfil your order, it refunds the full amount including delivery.','Use fictional details here. A live delivery would share your name, mobile and address with the courier.'][i]}</p><small>${esc(cfg['policy'+p]||'Full policy awaiting shop approval.')}</small></section>`).join('')+btn('contact','Contact the shop'))
+   ['Delivery','Returns','Privacy'].map((p,i)=>`<section><h3>${p}</h3><p>${['We offer local delivery only. Availability depends on the items, address and PIN. Pay the shop once including delivery.','If the shop can’t fulfil your order, it refunds the full amount including delivery.','Use fictional delivery details. Google sign-in uses Supabase to connect orders to your account. A live delivery would share your name, mobile and address with the courier.'][i]}</p><small>${esc(cfg['policy'+p]||'Full policy awaiting shop approval.')}</small></section>`).join('')+btn('contact','Contact the shop'))
 }
 function tour(){
  const steps=[
@@ -240,6 +242,7 @@ function handle(action,id){
    zone=undefined
  }
  switch(action){
+ case 'signout':return api('/auth/logout','POST',{}).then(()=>location.replace('/'))
  case 'close':return panel.close()
  case 'tour':tourStep=0;practice=category==='plumbing'?'plumbing':'paint';return tour()
  case 'next':tourStep++;return tour()
@@ -308,6 +311,7 @@ document.addEventListener('click',e=>{
  if(b)run(()=>handle(b.dataset.act,b.dataset.id||''))
 })
 document.addEventListener('submit',e=>{e.preventDefault();run(()=>send(e.target))})
+setupGoogleSignIn()
 async function start(){
  try{
    const [config,catalog]=await Promise.all([api('/config'),api('/products')])

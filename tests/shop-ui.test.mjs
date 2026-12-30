@@ -8,7 +8,7 @@ const $=id=>{
 const document={getElementById:$,querySelectorAll(){return []},addEventListener(){},body:{setAttribute(){},removeAttribute(){}}}
 const state=readFileSync('public/js/state.js','utf8').replace(/^export /gm,'')
 let code=readFileSync('public/js/shop.js','utf8').replace(/^import.*$/gm,'').replace('run(start)','')
-const context={document,location:{pathname:'/',search:'',hash:''},history:{replaceState(){}},money:n=>n??'null',label:x=>x,esc:x=>String(x??''),clearTimeout,setTimeout,setInterval(){},addEventListener(){},console}
+const context={setupGoogleSignIn(){},googleSignInButton(){return "Continue with Google"},document,location:{pathname:'/',search:'',hash:''},history:{replaceState(){}},money:n=>n??'null',label:x=>x,esc:x=>String(x??''),clearTimeout,setTimeout,setInterval(){},addEventListener(){},console}
 vm.runInNewContext(state+'\n'+code+`
 cfg={pickupAddress:'DEMO'}
 products=[{sku:'SH-AABB',name:'DEMO 001',specification:'test',photo:'/api/photo/SH-AABB',purchasable:false,fulfilment:'enquiry',price:1},{sku:'SH-AACC',name:'DEMO 002',photo:'/api/photo/SH-AACC',purchasable:true,fulfilment:'local',price:1}]
@@ -30,6 +30,15 @@ if(/Free pickup|data-act="pickup"/i.test(content.innerHTML))throw Error('Pickup 
 if(!content.innerHTML.includes('addressLine'))throw Error('Delivery address missing')
 order({id:'DEMO-0001',method:'delivery',paymentStatus:'paid',status:'rider_booked',lines:[],history:[],porter:{bookingRef:'test',source:'simulated',tracking:'demo',confirmedAt:new Date().toISOString()}})
 if(!content.innerHTML.includes('Simulated confirmation'))throw Error('Tracking missing')
+cfg={orderingEnabled:false}
+handle('cart','')
+if(!content.innerHTML.includes('opening soon')||content.innerHTML.includes('<form'))throw Error('Shop not locked')
+cfg={orderingEnabled:true,googleEnabled:true}
+home()
+if(!main.innerHTML.includes('Continue with Google'))throw Error('Google sign-in missing')
+cfg.signedIn=true
+home()
+if(!main.innerHTML.includes('Sign out'))throw Error('Logout missing')
 console.log('Template checks passed')
 `, context)
 context.api=async()=>({
