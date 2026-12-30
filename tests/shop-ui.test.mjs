@@ -31,10 +31,13 @@ if(!content.innerHTML.includes('addressLine'))throw Error('Delivery address miss
 order({id:'DEMO-0001',method:'delivery',paymentStatus:'paid',status:'rider_booked',lines:[],history:[],porter:{bookingRef:'test',source:'simulated',tracking:'demo',confirmedAt:new Date().toISOString()}})
 if(!content.innerHTML.includes('Simulated confirmation'))throw Error('Tracking missing')
 cfg={orderingEnabled:false}
+home()
+if(!main.innerHTML.includes('practice-banner')||!main.innerHTML.includes('Start tour'))throw Error('Read-only preview lacks a visible practice entry')
 handle('cart','')
 if(!content.innerHTML.includes('opening soon')||content.innerHTML.includes('<form'))throw Error('Shop not locked')
 cfg={orderingEnabled:true,googleEnabled:true}
 home()
+if(main.innerHTML.includes('practice-banner'))throw Error('Preview banner shown while ordering enabled')
 if(!main.innerHTML.includes('Continue with Google'))throw Error('Google sign-in missing')
 cfg.signedIn=true
 home()

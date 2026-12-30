@@ -152,3 +152,29 @@ footer .wrap .link{font-size:14px}
  .tiles .tile{letter-spacing:-.045em}
  .filters small{margin-left:0}
 }
+
+/* Preview and mobile polish. Keep the actual catalog intentionally empty until verified. */
+.shop .eyebrow{font-size:12px;font-weight:700;letter-spacing:.085em;text-transform:uppercase;color:var(--rust);margin-bottom:9px}
+.shop .hero-intro{font-size:16px;margin-top:10px;max-width:46ch}
+#find input{flex:1 1 0;min-width:0;width:auto}
+#find button{flex:0 0 auto;white-space:nowrap;min-width:88px}
+.practice-banner{display:flex;align-items:center;justify-content:space-between;gap:22px;background:#e8efe8;border:1px solid #cbd9ce;border-radius:10px;padding:22px 25px;margin:0 0 28px}
+.practice-banner>div{min-width:0}
+.preview-label{display:inline-block;color:var(--green);font-size:11px;font-weight:700;letter-spacing:.1em;margin-bottom:5px}
+.practice-banner h2{font-size:clamp(20px,2.2vw,25px);margin-bottom:5px}
+.practice-banner p{font-size:15px;max-width:62ch}
+.practice-banner button{flex:none;white-space:nowrap;min-height:46px}
+.tour-progress{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
+.tour-progress span{height:5px;border-radius:2px;background:var(--line)}
+.tour-progress .done{background:var(--green)}
+.shop nav button,.shop .location,.shop .start,.shop .link{min-height:44px}
+@media(max-width:710px){
+ .shop .hero-intro{font-size:14px;margin-top:7px}
+ .shop .eyebrow{font-size:11px;margin-bottom:5px}
+ #find button{min-width:70px;white-space:nowrap}
+ .practice-banner{padding:16px;flex-direction:column;align-items:stretch;gap:12px;margin:4px 0 22px}
+ .practice-banner button{width:100%}
+ .practice-banner p{font-size:14px}
+ .local button:first-child,.local .link{min-height:44px}
+ .empty .link{padding-block:9px}
+}

@@ -51,16 +51,17 @@ function home(){
   clearTimeout(searchTimer)
   main.innerHTML=`<div class="local"><button type="button" data-act="contact">${icon('pin')}${esc(cfg.pickupAddress||'Confirm shop address')}</button>
    ${btn('pin',pin?'PIN '+esc(pin):'Check PIN','link')}</div>
-  ${cfg.orderingEnabled===false?'<p class="empty" role="status">Online ordering is coming soon. Browse the departments or try a practice order with Start tour.</p>':''}
+
   ${cfg.signedIn?btn('signout','Sign out','link'):cfg.googleEnabled?googleSignInButton('customer',true):''}
   <section class="welcome">
-   <div><h1>What do you need today<span>?</span></h1>
+   <div class="hero"><p class="eyebrow">Your neighbourhood hardware shop</p><h1>What do you need today<span>?</span></h1><p class="hero-intro">Paint, plumbing and electrical supplies from Suraj Hardware, Pune.</p>
     <form id="find" role="search">${icon('search')}<input type="search" aria-label="Search products" placeholder="Search items or sizes" maxlength="120" value="${esc(query)}"><button class="strong">Search</button></form>
-    ${btn('tour',icon('tour')+'First visit? <b>Start tour</b>','start')}
+    ${cfg.orderingEnabled!==false?btn('tour',icon('tour')+'First visit? <b>Start tour</b>','start'):''}
    </div>
    <aside class="counter"><div>${icon('pin')}<div><strong>Dispatched from</strong><p>${esc(cfg.pickupAddress||'Address to be confirmed')}</p></div></div>
     <div>${icon('truck')}<div><strong>Local delivery</strong><br>${btn('pin',zone?.coverage==='in_zone'?esc(pin)+' · '+money(zone.fee)+' · Change':'Check your PIN code '+icon('arrow'),'link')}</div></div></aside>
   </section>
+  ${cfg.orderingEnabled===false?`<section class="practice-banner" aria-labelledby="practice-heading"><div><span class="preview-label">PREVIEW MODE</span><h2 id="practice-heading">See how your delivery would work</h2><p>Online ordering is coming soon. Try a sample order from basket to delivery, without payment or personal details.</p></div>${btn('tour',icon('tour')+'Start tour '+icon('arrow'),'strong')}</section>`:''}
   <div class="bar"><h2>Shop by department</h2></div>
   <section class="tiles">${Object.entries(dept).map(([key,title])=>btn('category',`<span>${title}</span>${icon('arrow')}${art(key)}`,'tile '+key,key)).join('')}</section>
   <section id="list" aria-live="polite"></section>
@@ -215,7 +216,7 @@ function tour(){
   ['Delivered','The shop marks your order delivered when you receive the parcel.','Finish tour']
  ]
  const [title,body,cta]=steps[tourStep]
- show('tour',tourStep?`Practice · ${tourStep+1} of ${steps.length}`:'Practice order',`<h3>${title}</h3><p>${body}</p>
+ show('tour',tourStep?`Practice · ${tourStep+1} of ${steps.length}`:'Practice order',`<div class="tour-progress" aria-label="Step ${tourStep+1} of ${steps.length}">${steps.map((_,i)=>`<span class="${i<=tourStep?'done':''}"></span>`).join('')}</div><h3>${title}</h3><p>${body}</p>
   ${tourStep?'<div class="sample '+practice+'">'+art(practice)+'<strong>DEMO 001<small>Price not set</small></strong></div>'+btn(tourStep===steps.length-1?'close':'next',cta+' '+icon('arrow'),'strong'):cta}
   <small>Practice only. No order, payment or rider.</small>
   <div class="bar">${tourStep?btn('back','Back','link'):''}${btn('close','Exit tour','link')}</div>`)

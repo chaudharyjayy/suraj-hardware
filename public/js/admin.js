@@ -46,7 +46,7 @@ let configured=false,googleStaff=false,suggestionsEnabled=false
 setupGoogleSignIn()
 function login() {
   if (!configured || googleStaff) {
-    desk.innerHTML = '<section class="panel stack"><div class="eyebrow">Staff access</div><h1>Shop desk</h1><p>Only the approved shop owner can manage stock and orders.</p>'+googleSignInButton('staff',googleStaff)+(googleStaff?'':'<small>Sign-in is being set up.</small><a href="/admin">Check again</a>')+'</section>'
+    desk.innerHTML = `<div class="columns login"><section class="panel stack"><div class="eyebrow">Staff access</div><h1>Shop desk</h1><p>Only the approved shop owner can manage stock and orders.</p>${googleSignInButton('staff',googleStaff)}${googleStaff?'':'<div class="note">Google sign-in is not connected yet. No customer or stock data is accessible.</div><a href="/admin">Check again</a>'}</section><section class="stack"><div class="eyebrow">For the shop owner</div><h2>How the shop desk works</h2>${guide}</section></div>`
     return
   }
   desk.innerHTML = `<div class="columns login">
