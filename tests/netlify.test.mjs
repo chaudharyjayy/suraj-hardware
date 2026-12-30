@@ -8,10 +8,17 @@ import { vault } from '../src/infra/vault.mjs'
 import { serve } from '../netlify/functions/shop.mjs'
 
 const origin = 'https://preview.example'
-test('A practice deployment has no data API and missing settings fail closed', async () => {
+test('Unconfigured deployments show the shop with ordering and staff access closed', async () => {
   const request = new Request(origin+'/api/products')
   const offline = () => assert.fail('Should not call a database')
-  assert.equal((await serve(request, {}, offline)).status,404)
+  assert.deepEqual(await (await serve(request, {}, offline)).json(),{products:[]})
+  const read=async path=>serve(new Request(origin+'/api/'+path),{},offline)
+  assert.equal((await (await read('config')).json()).orderingEnabled,false)
+  assert.equal((await (await read('staff/session')).json()).configured,false)
+  assert.equal((await read('staff/orders')).status,401)
+  assert.equal((await serve(new Request(origin+'/api/orders',{method:'POST'}),{},offline)).status,503)
+  const preview=await serve(new Request(origin+'/api/config'),{SHOP_MODE:'connected',URL:'https://other.example'},offline)
+  assert.equal((await preview.json()).orderingEnabled,false)
   assert.equal((await serve(request, {SHOP_MODE:'connected',URL:origin}, offline)).status,503)
 })
 

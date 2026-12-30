@@ -50,6 +50,7 @@ function home(){
   clearTimeout(searchTimer)
   main.innerHTML=`<div class="local"><button type="button" data-act="contact">${icon('pin')}${esc(cfg.pickupAddress||'Confirm shop address')}</button>
    ${btn('pin',pin?'PIN '+esc(pin):'Check PIN','link')}</div>
+  ${cfg.orderingEnabled===false?'<p class="empty" role="status">Online ordering is coming soon. Browse the departments or try a practice order with Start tour.</p>':''}
   <section class="welcome">
    <div><h1>What do you need today<span>?</span></h1>
     <form id="find" role="search">${icon('search')}<input type="search" aria-label="Search products" placeholder="Search items or sizes" maxlength="120" value="${esc(query)}"><button class="strong">Search</button></form>
@@ -229,6 +230,9 @@ function remember(hash){
  history.replaceState(null,'',location.pathname+location.search+(hash?'#'+hash:''))
 }
 function handle(action,id){
+ if(cfg.orderingEnabled===false && ['pin','cart','messages','orders','order','payment','thread','add','checkout','pay'].includes(action)){
+   return show('unavailable','Online orders are opening soon','<p>We’re confirming stock and delivery areas. You can practise the steps without sharing your details.</p>'+btn('tour','Start tour','strong')+btn('close','Keep browsing'))
+ }
  if(screen==='cart'&&$('basketForm')){
    const values=Object.fromEntries(new FormData($('basketForm')))
    pin=values.pin||''

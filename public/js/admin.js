@@ -41,7 +41,12 @@ function modal(title, content, action = '', submit = '', i = '', extra = '', css
   sheet.showModal()
   sheet.scrollTop = 0
 }
+let configured=false
 function login() {
+  if (!configured) {
+    desk.innerHTML = '<section class="panel stack"><div class="eyebrow">Staff access</div><h1>Shop desk</h1><p>Owner sign-in is being set up. Stock and orders are locked.</p><a href="/admin">Check again</a></section>'
+    return
+  }
   desk.innerHTML = `<div class="columns login">
     <form data-save="login" class="panel stack">
       <div class="stack tight"><div class="eyebrow">Staff access</div><h1>Shop desk</h1>
@@ -387,6 +392,7 @@ document.addEventListener('click', async e => {
 })
 window.addEventListener('hashchange', render)
 api('/staff/session').then(session => {
+  configured = session.configured !== false
   staff = session.authenticated
   return render()
 }).catch(error => { login(); problem(error) })

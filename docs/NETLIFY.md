@@ -2,9 +2,9 @@
 
 Use the reviewed GitHub branch with the included netlify.toml. Keep the repository root as the base. Every build runs the test suite. Only dist/ is published. The local SQLite database, backups and passwords stay on the shop computer.
 
-## Practice
+## Pages
 
-With SHOP_MODE unset, the only page is the two-sided walkthrough. Start a plumbing fitting or paint brush delivery. Switch between Customer and Shopkeeper to inspect the same simulated order. Reloading clears it. No owner login or saved checkout is available here.
+The public homepage always serves the delivery storefront. Staff go directly to /admin. The two-role offline training tool lives at /tour.html only. The first-visit guide in the storefront stays within the customer experience. Until the database is connected, the catalogue stays empty and all writes and owner access stay locked.
 
 ## Connected test shop
 
@@ -13,7 +13,7 @@ Use a dedicated test project. The online preview starts separately from local da
 1. Run the migration in supabase/migrations once against an empty Supabase preview project. The browser has no table permissions.
 2. Run `node scripts/prepare-host.mjs` once on the shop computer with Node 24.8 or newer. Store the owner sign-in from `.local/hosted-test/staff.txt` in a password manager and remove that text file. Preserve the vault key securely. Regenerating it would make existing encrypted records unreadable.
 3. In Netlify's production context set AWS_LAMBDA_JS_RUNTIME to nodejs24.x. Use the server settings from the ignored functions.env file for SHOP_VAULT_KEY and SHOP_OWNER_HASH. Add SUPABASE_URL (the project HTTPS origin without a trailing slash) and SUPABASE_SECRET_KEY (the project's server secret). Keep secrets out of Git, browser code, chat, logs and untrusted builds. Configure secrets for Functions only where available.
-4. Set SHOP_MODE to connected at build and runtime for the production context only. Redeploy. The function accepts only the primary HTTPS URL provided by Netlify. Other deploys should stay in practice mode.
+4. Set SHOP_MODE to connected at build and runtime for the production context only. Redeploy. The function accepts only the primary HTTPS URL provided by Netlify. Other deploys show the read-only storefront.
 5. Check /api/config for demo mode. Sign in at /admin. Verify the primer is a draft, add a fictional dry product and test zone, place a test order, then verify, pack and simulate the booking. Confirm stock, session and order status survive another request. The separate rehearsal remains available at /tour.html.
 
 ## Scope

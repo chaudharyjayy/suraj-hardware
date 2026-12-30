@@ -1,10 +1,10 @@
-import {createCipheriv,createDecipheriv,randomBytes,argon2,timingSafeEqual,createHmac} from 'node:crypto'
+import {createCipheriv,createDecipheriv,randomBytes,timingSafeEqual,createHmac} from 'node:crypto'
+import * as crypto from 'node:crypto'
 import {promisify} from 'node:util'
 import {readFileSync,writeFileSync,existsSync,mkdirSync} from 'node:fs'
 import {join} from 'node:path'
 
-const derive=promisify(argon2)
-const passwordHash=(message,nonce)=>derive('argon2id',{message,nonce,parallelism:1,tagLength:32,memory:19456,passes:3})
+const passwordHash=(message,nonce)=>promisify(crypto.argon2)('argon2id',{message,nonce,parallelism:1,tagLength:32,memory:19456,passes:3})
 const save=(file,str)=>writeFileSync(file,str,{mode:0o600,flag:'wx'})
 export function codec(key){
   function seal(context,value){
