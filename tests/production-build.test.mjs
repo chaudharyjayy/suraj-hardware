@@ -36,6 +36,7 @@ for (const mode of [undefined, 'practice', 'connected']) {
     assert.match(shop, /src="\/js\/shop\.js"/)
     assert.doesNotMatch(shop, /href="\/admin|Shop dashboard|tour\.html|\/js\/admin\.js/i)
     assert.match(shop, /data-act="cart"/)
+    assert.doesNotMatch(admin, /href="\/"|class="store-link"/i)
     assert.match(admin, /src="\/js\/admin\.js"/)
     assert.match(read('js/admin.js'), /\/staff\/session/)
     assert.match(read('_redirects'), /^\/admin\s+\/admin\.html\s+200\s*$/m)
