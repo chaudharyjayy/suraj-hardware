@@ -59,7 +59,7 @@ jobs:
               const failures=[]
               page.setDefaultTimeout(12000)
               page.on('pageerror',e=>failures.push(e.name))
-              page.on('request',req=>{if(req.method()!=='GET')failures.push('Unexpected write')})
+              page.on('request',req=>{if(new URL(req.url()).origin===site && req.method()!=='GET')failures.push('Unexpected write')})
               const fits=async step=>{
                 assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1 &&
                   [...document.querySelectorAll('dialog[open]')].every(d=>d.scrollWidth<=d.clientWidth+1)),step+' overflow at '+width)
@@ -67,10 +67,16 @@ jobs:
               await page.goto(site)
               await page.locator('main .tiles').waitFor()
               await fits('Home')
-              assert.equal(await page.locator('iframe,a[href^="/admin"],[data-go="admin"]').count(),0)
+              const frames=await page.locator('iframe').evaluateAll(els=>els.map(el=>[el.title,el.src.split('?')[0]]))
+              for(const [title,url] of frames){
+                assert.notEqual(process.env.GITHUB_REF_NAME,'main','Unexpected embedded frame in production')
+                assert.deepEqual([title,url],['Netlify Drawer','https://app.netlify.com/cdp/'])
+              }
+              assert.equal(await page.locator('a[href^="/admin"],[data-go="admin"],a[href*="/tour"]').count(),0)
+              assert.equal(await page.getByRole('button',{name:/shopkeeper|shop dashboard/i}).count(),0)
               await page.locator('[data-act="category"][data-id="paint"]').click()
               await page.locator('#list h2').filter({hasText:'Paint'}).waitFor()
-              await page.locator('.start[data-act="tour"]').click()
+              await page.getByRole('button',{name:/Start tour/i}).click()
               await page.locator('[data-act="demo"][data-id="paint"]').click()
               await page.getByText('Check the item',{exact:true}).waitFor()
               await fits('Practice')
