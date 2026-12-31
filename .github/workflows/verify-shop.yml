@@ -1,0 +1,96 @@
+name: Verify Netlify shop
+on:
+  push:
+    branches: [main, review/freebuff-fixes]
+permissions: {}
+jobs:
+  deployed-pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Wait for the exact deploy and verify public pages
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict'
+          const origin = process.env.GITHUB_REF_NAME === 'main'
+            ? 'https://suraj-hardware.netlify.app'
+            : 'https://deploy-preview-2--suraj-hardware.netlify.app'
+          async function read(path, expected=200) {
+            const res = await fetch(origin+path, {signal:AbortSignal.timeout(8000),cache:'no-store'})
+            assert.equal(new URL(res.url).origin,origin)
+            assert.equal(res.status,expected,path+' HTTP '+res.status)
+            return res.text()
+          }
+          for(let n=1;n<=30;n++){
+            try {
+              if((await read('/build.txt')).trim()===process.env.GITHUB_SHA)break
+            } catch {}
+            if(n===30)throw Error('This commit was not served by Netlify in time')
+            await new Promise(r=>setTimeout(r,8000))
+          }
+          console.log('Verified deployment revision')
+          const home=await read('/')
+          assert(home.includes('/js/shop.js') && home.includes('width=device-width'))
+          assert(!/Shopkeeper|switchView|href="\/admin|<iframe/i.test(home))
+          assert((await read('/js/shop.js')).includes('Start tour'))
+          assert((await read('/admin')).includes('/js/admin.js'))
+          assert((await read('/js/admin.js')).includes('/staff/session'))
+          console.log('Separate customer shop and owner desk')
+          assert(JSON.parse(await read('/api/config')).demo)
+          assert(Array.isArray(JSON.parse(await read('/api/products')).products))
+          assert.equal(JSON.parse(await read('/api/staff/session')).authenticated,false)
+          await read('/api/staff/orders',401)
+          console.log('Public API and staff gate verified')
+          JS
+      - name: Test the mobile storefront and staff gate in Chrome
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          npm install --ignore-scripts --no-audit --no-fund playwright-core@1.58.2
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright-core'
+          import assert from 'node:assert/strict'
+          const site=process.env.GITHUB_REF_NAME==='main'?'https://suraj-hardware.netlify.app':'https://deploy-preview-2--suraj-hardware.netlify.app'
+          const browser=await chromium.launch({channel:'chrome',headless:true})
+          try {
+            for (const width of [320,360,390,1280]) {
+              const page=await browser.newPage({viewport:{width,height:844},isMobile:width<800,hasTouch:width<800})
+              const failures=[]
+              page.setDefaultTimeout(12000)
+              page.on('pageerror',e=>failures.push(e.name))
+              page.on('request',req=>{if(new URL(req.url()).origin===site && req.method()!=='GET')failures.push('Unexpected write')})
+              const fits=async step=>{
+                assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1 &&
+                  [...document.querySelectorAll('dialog[open]')].every(d=>d.scrollWidth<=d.clientWidth+1)),step+' overflow at '+width)
+              }
+              await page.goto(site)
+              await page.locator('main .tiles').waitFor()
+              await fits('Home')
+              const frames=await page.locator('iframe').evaluateAll(els=>els.map(el=>[el.title,el.src.split('?')[0]]))
+              for(const [title,url] of frames){
+                assert.notEqual(process.env.GITHUB_REF_NAME,'main','Unexpected embedded frame in production')
+                assert.deepEqual([title,url],['Netlify Drawer','https://app.netlify.com/cdp/'])
+              }
+              assert.equal(await page.locator('a[href^="/admin"],[data-go="admin"],a[href*="/tour"]').count(),0)
+              assert.equal(await page.getByRole('button',{name:/shopkeeper|shop dashboard/i}).count(),0)
+              await page.locator('[data-act="category"][data-id="paint"]').click()
+              await page.locator('#list h2').filter({hasText:'Paint'}).waitFor()
+              await page.getByRole('button',{name:/Start tour/i}).click()
+              await page.locator('[data-act="demo"][data-id="paint"]').click()
+              await page.getByText('Check the item',{exact:true}).waitFor()
+              await fits('Practice')
+              await page.getByText('Exit tour',{exact:true}).click()
+              await page.locator('header [data-act="cart"]').click()
+              await page.locator('dialog[open]').waitFor()
+              await fits('Basket')
+              await page.goto(site+'/admin')
+              await page.locator('#desk [data-google="staff"]').waitFor()
+              assert.equal(await page.locator('#desk input[type="password"], #desk [data-do="add"], a[href="/"]').count(),0)
+              await fits('Owner')
+              assert.deepEqual(failures,[])
+              await page.close()
+              console.log('Verified customer tour, basket, locked owner desk at '+width+'px')
+            }
+          } finally {await browser.close()}
+          JS

@@ -1,16 +1,18 @@
 # Suraj Hardware | private checkout preview
 
-This is a local test shop for paint, plumbing and electrical supplies in Pune. It starts with an empty catalogue. The source is public. Orders, messages and stock stay on the computer running the app. Payments and Porter events are simulations.
+This is a local test shop for paint, plumbing and electrical supplies in Pune. It starts with an empty catalogue. The source is public. The local version keeps its data on the shop computer. The hosted test version uses Supabase and can mirror a limited set of fields to a private Google Sheet. Payments and Porter events are simulations.
+
+See [Netlify and Supabase test hosting](docs/NETLIFY.md) for the separate hosted preview. Customer checkout is delivery only. The rider collects the parcel from the shop.
 
 ## Try both sides in a minute
 
-Use **Start tour** in the storefront. For a separate two-sided rehearsal, run `python3 make-tour.py` from a clone of this repository and open the generated walkthrough in a browser. This file works without Node or a network. Use **Start tour → Local delivery**. Practise checkout and payment. The page switches to the shopkeeper automatically. Confirm the check, mark packed, request Porter and simulate confirmation. Try cancelling the rider before pickup. Rebook, confirm again, mark picked up, arrived and delivered. Select **Customer → Orders → DEMO-001** to see the same order. Try **Paint pickup** for a shorter route.
+Use **Start tour** in the storefront. For a separate two-sided rehearsal, run `python3 make-tour.py` from a clone of this repository and open the generated walkthrough in a browser. This file works without Node or a network. Use **Start tour → Plumbing fitting**. Practise checkout and payment. The page switches to the shopkeeper automatically. Confirm the check, mark packed, request Porter and simulate confirmation. Try cancelling the rider before pickup. Rebook, confirm again, mark picked up, arrived and delivered. Select **Customer → Orders → DEMO-001** to see the same order. The paint brush example follows the same delivery steps.
 
 The rehearsal keeps one practice order in memory. Product prices, actual destination, contact number and quantities on hand stay unset. The desktop width switch constrains the view to 360 CSS pixels. A red outline on that switch flags detected horizontal overflow. The tour never saves a listing, pays, dispatches or submits owner settings. Reload to reset.
 
 ## Run the complete preview
 
-Use Node.js 24.8 or newer with built-in SQLite and Argon2 support. Developed with Node 24.24. No npm installation required. Clone this repository into a new folder. On Mac open **Start.command** or run the following in that folder.
+Use Node.js 24.8 or newer with built-in SQLite and Argon2 support. Developed with Node 24.24. Run npm install for the optional hosted Sheets integration. Clone this repository into a new folder. On Mac open **Start.command** or run the following in that folder.
 
 ```sh
 node start.mjs
@@ -19,14 +21,22 @@ node start.mjs
 - Open http://127.0.0.1:3016/ and http://127.0.0.1:3016/admin in separate tabs. Set PORT before startup to choose another port.
 - On first run the preview creates the owner account. Finder selects the temporary .local/staff.txt on Mac. The staff ID is owner. Save the generated password in your password manager, then remove that text file. Do not share the credentials or the .local folder. If Finder hides .local, use Command + Shift + period.
 - Settings shows missing shop details and a margin calculator. Enter a fee only after getting a quote. One exact city and locality per PIN is supported. A match is a preliminary shop rule. It does not confirm courier serviceability.
-- Stock → Add product saves an incomplete record as a draft. Enter one variant per listing, photo, selling price in rupees, pack quantity, unit, specification, stock and fulfilment, then verify it to list it. Mark plumbing fittings and enter diameter and thread. Dry local products need an approval reference. Liquids should stay pickup only. Check the actual product yourself. Text checks cannot identify all liquids.
+- Stock → Add product saves an incomplete record as a draft. Enter one variant per listing, photo, selling price in rupees, pack quantity, unit, specification, stock and fulfilment, then verify it to list it. Mark plumbing fittings and enter diameter and thread. Dry local products need an approval reference. Keep liquids enquiry only. The dashboard includes an unverified primer draft with no shop price or stock. Check the actual product yourself. Text checks cannot identify all liquids.
 - Use fictional personal details for checkout. Delivery requires an eligible basket and configured zone. The shop receives one test payment covering goods and delivery. There is no automatic dispatch. Follow PORTER.md for the full order, return and refund workflow. Staff refresh the queue to see changes. Customers can refresh an open order or wait for its 15-second update. Guest orders and messages are limited to the same browser cookie for seven days.
 - Use Ctrl or Command + K for quick navigation. The stock screen also supports N and slash. The owner can pause or resume multiple listings, adjust stock, view sign-ins and revoke another session. Use a second browser profile to try this.
-- Stop the server with Ctrl + C. The walkthrough test requires Python 3. For the full test suite run `node --test *.test.mjs` from this folder. Each integration test creates disposable data. To rebuild the offline walkthrough after editing public templates run `python3 make-tour.py`.
+- Stop the server with Ctrl + C. The walkthrough test requires Python 3. For the full test suite run `npm test` from this folder. Each integration test creates disposable data. To rebuild the offline walkthrough after editing public templates run `python3 make-tour.py`.
+
+## Project layout
+
+- `config/`: environment parsing and server limits. Copy `.env.example` to `.env` for local changes (`PORT`, `DATA_DIR`, `LOCAL_TLS`, `REDIS_URL`).
+- `src/`: server code. `server/` is the HTTP edge, `store/` holds state and use cases, `domain/` has pure rules and `infra/` has storage adapters.
+- `public/`: browser assets. `css/` and `js/` hold the storefront and shop desk; `js/state.js` and `js/ui.js` hold shared state and markup helpers.
+- `tests/`: Node test files. `docs/ARCHITECTURE.md` explains the layers, state and API routes. `docs/NEXT-WEBSITE-INTERACTIONS.md` keeps design notes for a future site.
+- Run `npm start` (or `node start.mjs`) to use a local `.env` file when present.
 
 ## Security and operations in this version
 
-- A loopback listener, restricted Host and Origin checks, signed guest cookie, staff session gate, staff CSRF token, HttpOnly SameSite Strict cookies, strict content policy, generic login failures, login and per-session limits, bounded payloads, timeouts and concurrency limits. Options for admin and guest only. No public registration or password-reset route. Staff sessions live in memory and expire on restart or after eight hours.
+- A loopback listener, restricted Host and Origin checks, signed guest cookie, staff session gate, staff CSRF token, HttpOnly SameSite Strict cookies, strict content policy, generic login failures, login and per-session limits, bounded payloads, timeouts and concurrency limits. The local server supports password-based owner sign-in and guests. Hosted Google sign-in is configured separately. Staff sessions live in memory and expire on restart or after eight hours.
 - Default transport is local HTTP. For local TLS supply your own trusted certificate and key for 127.0.0.1 in .local/localhost.crt and .local/localhost.key and start with LOCAL_TLS=1. Cookies then use Secure. This switch requires local verification with your certificate.
 - The shop never fetches customer-supplied URLs. Manual tracking accepts an HTTPS link that opens when a customer clicks it. Check links before recording them. WhatsApp opens only by customer choice if the owner supplies a number. Uploads are resized in the browser with WebP or JPEG output. The server checks size, declared format and file signatures. Full server-side image decoding and moderation are pending.
 - The owner password is hashed with Argon2id. SQLite document values are encrypted with AES-256-GCM. File metadata, record kinds and keys are visible. The local key stored beside the database needs separate protection. Anyone with both can read the data. Use disk encryption and an external secret manager before public use. Only test data belongs here.

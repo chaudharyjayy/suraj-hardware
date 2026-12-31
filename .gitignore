@@ -21,3 +21,10 @@ coverage/
 *.zip
 Suraj-Walkthrough.html
 __pycache__/
+
+# Keep the documented environment template
+!.env.example
+
+.netlify/
+
+supabase/.temp/

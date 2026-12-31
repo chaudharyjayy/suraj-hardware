@@ -8,7 +8,7 @@ Porter's [official API FAQ](https://porter.in/) describes order creation, webhoo
 
 ## Before any live integration
 
-1. Ask Porter for the shop's account approval, test environment, current API guide, eligible vehicles, service areas, packing limits and written product exclusions. Leave paint, thinner and liquid adhesives on pickup until Porter approves the exact item. Verify the full pickup location, map pin, opening hours and dispatch contact.
+1. Ask Porter for the shop's account approval, test environment, current API guide, eligible vehicles, service areas, packing limits and written product exclusions. Leave paint, thinner and liquid adhesives enquiry only until Porter approves the exact item. Verify the full pickup location, map pin, opening hours and dispatch contact.
 2. Get actual quotes for representative destinations and package sizes. Compare product revenue and delivery collected with stock cost, packaging, payment fees and the carrier charge. Decide who covers any increase after checkout. The buyer pays the shop once and owes the rider nothing.
 3. Have the owner approve customer notices, return terms and consent to share necessary delivery details. Confirm tax and invoicing with the CA. Keep test and production accounts separate. Store credentials only on the server, outside source and chat.
 4. Implement the account-specific quote, booking, cancellation and tracking interfaces from Porter's supplied documentation. Keep shop payment and dispatch separate. An authenticated staff member must verify payment and stock, pack, then request a booking. Persist each request before sending. Only a verified provider response can confirm an API booking.
@@ -18,7 +18,7 @@ Porter's [official API FAQ](https://porter.in/) describes order creation, webhoo
 ## Try the workflow privately
 
 1. In the shop dashboard, complete an item and a delivery zone using your own verified details. Test the customer checkout with that exact PIN, locality and city. The order total includes the zone fee. A successful test payment leaves the order in **Paid**.
-2. Verify payment and stock in the dashboard, then pack the items. Pickup orders can be marked ready for collection and collected. Delivery orders now allow a new simulated request or a manually recorded reference.
+2. Verify payment and stock in the dashboard, then pack the items. New orders are delivery only. Packed orders allow a new simulated request or a manually recorded reference.
 3. Request Porter. At this point the request is pending and there is no booking number. Confirm the simulation separately to create a demo reference, or decline the request to try again. For the manual path, record a distinct reference and optional HTTPS tracking link. No external site is queried.
 4. Try cancelling the rider before pickup. The paid order stays open and keeps its original reference in the attempt log. A fresh attempt must get a new reference. After the rider collects the parcel, record arrival and then delivery.
 5. To practice a failed delivery, record who has the parcel and where it is. Request its return and confirm receipt at the shop. Contact the buyer in the order thread. For a second trip, verify and pack again. This preview allows one redelivery after a return. A second return leads to a full demo refund.
