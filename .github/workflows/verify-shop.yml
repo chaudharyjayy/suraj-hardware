@@ -67,10 +67,20 @@ jobs:
               await page.goto(site)
               await page.locator('main .tiles').waitFor()
               await fits('Home')
-              const frames=await page.locator('iframe').evaluateAll(els=>els.map(el=>[el.title,el.src.split('?')[0]]))
-              for(const [title,url] of frames){
-                assert.notEqual(process.env.GITHUB_REF_NAME,'main','Unexpected embedded frame in production')
-                assert.deepEqual([title,url],['Netlify Drawer','https://app.netlify.com/cdp/'])
+              // Netlify injects a preview drawer or a free-plan badge after page load.
+              // The raw homepage must still have no frames. Reject any other runtime frame.
+              const frames=await page.locator('iframe').evaluateAll(els=>els.map(el=>({
+                title:el.title,id:el.id,url:el.src.split('?')[0],inline:el.hasAttribute('srcdoc')
+              })))
+              assert(frames.length<=1,'Unexpected extra embedded frame')
+              for (const frame of frames) {
+                if(process.env.GITHUB_REF_NAME==='main') {
+                  assert.deepEqual(frame,{title:'Powered by Netlify',id:'nl-badge-frame',url:'',inline:true})
+                  assert.equal(await page.frameLocator('#nl-badge-frame').getByRole('button',{name:/customer|shopkeeper|shop dashboard/i}).count(),0)
+                } else {
+                  assert.equal(frame.title,'Netlify Drawer')
+                  assert.equal(frame.url,'https://app.netlify.com/cdp/')
+                }
               }
               assert.equal(await page.locator('a[href^="/admin"],[data-go="admin"],a[href*="/tour"]').count(),0)
               assert.equal(await page.getByRole('button',{name:/shopkeeper|shop dashboard/i}).count(),0)
